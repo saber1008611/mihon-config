@@ -39,7 +39,7 @@ val SharedPreferences.imageDomain: String
     get() = getString(IMG_DOMAIN_PREF, "")?.takeIf { it in imageDomains } ?: ""
 
 val SharedPreferences.useLq: Boolean
-    get() = getBoolean(LQ_PREF, false)
+    get() = getBoolean(LQ_PREF, true)
 
 /**
  * app_config 回報的接口域名（完整 URL）。為空時由源內建種子兜底。
@@ -86,6 +86,6 @@ fun imageDomainPreference(
 fun lowQualityPreference(context: Context): SwitchPreferenceCompat = SwitchPreferenceCompat(context).apply {
     key = LQ_PREF
     title = "使用降質 WebP（1280px）"
-    summary = "開啟後流量更小；關閉則下載原圖"
-    setDefaultValue(false)
+    summary = "預設開啟：單頁約 200KB（原圖 PNG 常 1–2MB，慢 5–10 倍）；關閉則下載原圖"
+    setDefaultValue(true)
 }

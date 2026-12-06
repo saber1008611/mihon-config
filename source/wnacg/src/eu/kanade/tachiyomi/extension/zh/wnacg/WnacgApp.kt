@@ -30,6 +30,11 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
+import okhttp3.ResponseBody
+import okio.Buffer
+import okio.BufferedSource
+import okio.ForwardingSource
+import okio.buffer
 import java.io.IOException
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -42,7 +47,7 @@ abstract class WnacgApp :
 
     // 接口與圖片都是「誰快用誰」：真實請求耗時就是樣本，啟動後幾次請求內就收斂到最快的線路
     private val apiPicker = LinePicker(API_SEEDS.mapNotNull { it.toHttpUrlOrNull()?.host })
-    private val imagePicker = LinePicker(preferences.imageDomains)
+    private val imagePicker = LinePicker(preferences.imageDomains, bySpeed = true)
 
     override fun Headers.Builder.configureHeaders(): Headers.Builder = set("User-Agent", USER_AGENT)
 
@@ -407,7 +412,7 @@ abstract class WnacgApp :
             }
             if (isImageResponse(response)) {
                 imagePicker.record(bare, (System.nanoTime() - started) / 1_000_000.0)
-                return response
+                return measureSpeed(bare, response)
             }
             response.close()
             imagePicker.fail(bare, 30_000L)
@@ -424,6 +429,36 @@ abstract class WnacgApp :
 
     private fun isImageResponse(response: Response): Boolean =
         response.isSuccessful && response.body.contentType()?.type?.startsWith("image") == true
+
+    /**
+     * 邊下載邊統計吞吐量：圖片是幾百 KB 到幾 MB 的大響應，
+     * 「首字節快」不代表「下載快」，所以按實際字節/毫秒記一條線路的速度。
+     */
+    private fun measureSpeed(bare: String, response: Response): Response {
+        val body = response.body
+        val started = System.nanoTime()
+        var bytes = 0L
+        val counting = object : ForwardingSource(body.source()) {
+            override fun read(sink: Buffer, byteCount: Long): Long {
+                val read = super.read(sink, byteCount)
+                if (read == -1L) {
+                    imagePicker.recordSpeed(bare, (System.nanoTime() - started) / 1_000_000.0, bytes)
+                } else {
+                    bytes += read
+                }
+                return read
+            }
+        }
+        return response.newBuilder().body(
+            object : ResponseBody() {
+                override fun contentType() = body.contentType()
+
+                override fun contentLength() = body.contentLength()
+
+                override fun source(): BufferedSource = counting.buffer()
+            },
+        ).build()
+    }
 
     private fun AlbumDto.toSManga(): SManga {
         val dto = this
