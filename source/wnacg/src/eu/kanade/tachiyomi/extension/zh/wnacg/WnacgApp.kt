@@ -30,14 +30,11 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
-import okhttp3.ResponseBody
 import okio.Buffer
-import okio.BufferedSource
-import okio.ForwardingSource
-import okio.buffer
 import java.io.IOException
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Source
 abstract class WnacgApp :
@@ -48,6 +45,7 @@ abstract class WnacgApp :
     // 接口與圖片都是「誰快用誰」：真實請求耗時就是樣本，啟動後幾次請求內就收斂到最快的線路
     private val apiPicker = LinePicker(API_SEEDS.mapNotNull { it.toHttpUrlOrNull()?.host })
     private val imagePicker = LinePicker(preferences.imageDomains, bySpeed = true)
+    private val imageMeasured = AtomicBoolean(false)
 
     override fun Headers.Builder.configureHeaders(): Headers.Builder = set("User-Agent", USER_AGENT)
 
@@ -83,8 +81,9 @@ abstract class WnacgApp :
                                 .trimEnd('/')
                         }.filter(String::isNotEmpty)
                 if (imgDomains.isNotEmpty()) {
-                    // 官方给的第一项（qy0.ru）在国内直连是死的，先按实测可用性重排，避免默认图片域名不可用。
-                    val ordered = reachableFirst(client, imgDomains)
+                    // app_config 的第一項是 qy0.ru（國內直連 000），不能照抄；
+                    // 候選 = 下發的 + 內建實測清單，真正的快慢由第一次看章節時按實際下載速度量出來。
+                    val ordered = (imgDomains + preferences.imageDomains).distinct()
                     preferences
                         .edit()
                         .putString(IMG_DOMAINS_PREF, ordered.joinToString(","))
@@ -111,31 +110,64 @@ abstract class WnacgApp :
     }
 
     /**
-     * 并发探一下每个图片域名，连得上的排前面，连不上的保留在后面（用户仍可在设置里手选）。
-     *
-     * 官方 app_config 里 img 的第一项是 qy0.ru，2026-11-30 无代理实测在国内直连 000（TLS 直接被重置），
-     * 而 wnimg1/3/4/6.cfd 都 200，所以不能照抄官方顺序。
+     * 第一次看章節時，用真實的圖片 URL 併發量一遍每台圖床的下載速度（各取前 64KB），
+     * 之後就一直用最快的那台。圖床「首字節很快、吞吐很慢」的情況很常見，
+     * 光探根域名或只量延遲都會挑錯，所以這裡量的是字節/毫秒。
      */
-    private suspend fun reachableFirst(
-        client: OkHttpClient,
-        domains: List<String>,
-    ): List<String> = coroutineScope {
-        val checks =
-            domains
-                .map { domain ->
+    private suspend fun measureImageHosts(sampleUrl: String) {
+        if (!imageMeasured.compareAndSet(false, true)) return
+        if (preferences.imageDomain.isNotEmpty()) return
+
+        val template = (if (sampleUrl.startsWith("//")) "https:$sampleUrl" else sampleUrl).toHttpUrlOrNull() ?: return
+        val prefix =
+            when {
+                template.host == WNACG_IMAGE_HOST -> ""
+                template.host.endsWith(".$WNACG_IMAGE_HOST") -> template.host.removeSuffix(".$WNACG_IMAGE_HOST")
+                else -> return
+            }
+        val candidates =
+            imagePicker
+                .order()
+                .map { domain -> if (prefix.isEmpty()) domain else "$prefix.$domain" }
+
+        coroutineScope {
+            candidates
+                .map { host ->
                     async {
-                        val ok =
+                        val started = System.nanoTime()
+                        val bytes =
                             runCatching {
-                                withTimeout(IMG_CHECK_TIMEOUT_MS) {
+                                withTimeout(IMG_PROBE_TIMEOUT_MS) {
                                     client
-                                        .get("https://$domain/".toHttpUrl(), Fetch.NONE, ensureSuccess = false)
-                                        .close()
+                                        .get(
+                                            template.newBuilder().host(host).build(),
+                                            Fetch.IMAGE,
+                                            ensureSuccess = false,
+                                        ).use { response ->
+                                            if (!response.isSuccessful) return@use 0L
+                                            val source = response.body.source()
+                                            val sink = Buffer()
+                                            var total = 0L
+                                            while (total < IMG_PROBE_BYTES) {
+                                                val read = source.read(sink, 16 * 1024L)
+                                                if (read == -1L) break
+                                                total += read
+                                                sink.clear()
+                                            }
+                                            total
+                                        }
                                 }
-                            }.isSuccess
-                        domain to ok
+                            }.getOrDefault(0L)
+                        val millis = (System.nanoTime() - started) / 1_000_000.0
+                        val domain = if (prefix.isEmpty()) host else host.removeSuffix(".$prefix")
+                        if (bytes > 0L) {
+                            imagePicker.recordSpeed(domain, millis, bytes)
+                        } else {
+                            imagePicker.fail(domain, 300_000L)
+                        }
                     }
                 }.awaitAll()
-        checks.filter { it.second }.map { it.first } + checks.filterNot { it.second }.map { it.first }
+        }
     }
 
     override suspend fun getPopularManga(page: Int): MangasPage = rankingPage(page, DEFAULT_PERIOD)
@@ -193,15 +225,18 @@ abstract class WnacgApp :
         val data = pages(aid)
         val useLq = preferences.useLq
 
-        return data.pages.mapIndexed { index, page ->
-            val raw =
+        val raws =
+            data.pages.map { page ->
                 if (useLq) {
                     page.lq?.takeIf(String::isNotBlank) ?: page.url
                 } else {
                     page.url
                 }
-            Page(index, imageUrl = raw.toImageUrl())
-        }
+            }
+
+        raws.firstOrNull()?.let { measureImageHosts(it) }
+
+        return raws.mapIndexed { index, raw -> Page(index, imageUrl = raw.toImageUrl()) }
     }
 
     override val supportsFilterFetching: Boolean get() = true
@@ -338,7 +373,8 @@ abstract class WnacgApp :
         get() = (apiBaseUrls + baseUrl).mapNotNull { it.toHttpUrlOrNull()?.host }.toSet() + apiPicker.order()
 
     private fun apiBase(): String = preferences.apiLine
-        .takeIf { it.isNotEmpty() }
+        .trimEnd('/')
+        .takeIf { it.isNotEmpty() && it in apiBaseUrls }
         ?: "https://${apiPicker.best()}"
 
     /**
@@ -412,7 +448,7 @@ abstract class WnacgApp :
             }
             if (isImageResponse(response)) {
                 imagePicker.record(bare, (System.nanoTime() - started) / 1_000_000.0)
-                return measureSpeed(bare, response)
+                return response
             }
             response.close()
             imagePicker.fail(bare, 30_000L)
@@ -424,41 +460,14 @@ abstract class WnacgApp :
     private fun bareDomain(host: String, prefix: String): String =
         if (prefix.isEmpty()) host else host.removeSuffix(".$prefix")
 
-    /** 圖片域名：手動指定優先，否則用實測最快的那台。 */
-    private fun imageHost(): String = preferences.imageDomain.ifEmpty { imagePicker.best() }
+    /** 圖片域名：手動指定優先；還沒測速（例如列表頁封面）時用內建實測最快的那台。 */
+    private fun imageHost(): String = preferences.imageDomain.ifEmpty {
+        if (imagePicker.hasSamples()) imagePicker.best() else DEFAULT_IMG_DOMAINS.first()
+    }
 
     private fun isImageResponse(response: Response): Boolean =
         response.isSuccessful && response.body.contentType()?.type?.startsWith("image") == true
 
-    /**
-     * 邊下載邊統計吞吐量：圖片是幾百 KB 到幾 MB 的大響應，
-     * 「首字節快」不代表「下載快」，所以按實際字節/毫秒記一條線路的速度。
-     */
-    private fun measureSpeed(bare: String, response: Response): Response {
-        val body = response.body
-        val started = System.nanoTime()
-        var bytes = 0L
-        val counting = object : ForwardingSource(body.source()) {
-            override fun read(sink: Buffer, byteCount: Long): Long {
-                val read = super.read(sink, byteCount)
-                if (read == -1L) {
-                    imagePicker.recordSpeed(bare, (System.nanoTime() - started) / 1_000_000.0, bytes)
-                } else {
-                    bytes += read
-                }
-                return read
-            }
-        }
-        return response.newBuilder().body(
-            object : ResponseBody() {
-                override fun contentType() = body.contentType()
-
-                override fun contentLength() = body.contentLength()
-
-                override fun source(): BufferedSource = counting.buffer()
-            },
-        ).build()
-    }
 
     private fun AlbumDto.toSManga(): SManga {
         val dto = this
@@ -562,7 +571,10 @@ abstract class WnacgApp :
 
         // app_config 单次尝试的上限；一个种子卡住不会把整次探测拖到 30s。
         private const val SEED_TIMEOUT_MS = 8_000L
-        private const val IMG_CHECK_TIMEOUT_MS = 2_500L
+
+        // 圖床測速：每台只讀前 64KB，最多等 6s（死域名會立刻連不上，慢域名也不至於卡太久）。
+        private const val IMG_PROBE_TIMEOUT_MS = 6_000L
+        private const val IMG_PROBE_BYTES = 64L * 1024
 
         // 2026-11-30 无代理实测（app_config，毫秒）：wnapi3.cfd 1.4s、wnapi5.cfd 6.8s、wnfun1.buzz 6.9s、
         // wnfun1.site 6.6s、wnapi4.cfd 12s 超时 ⇒ 按可用性排序，未列入的运行时会由 app_config 的 domains.api 覆盖。

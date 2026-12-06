@@ -28,6 +28,9 @@ internal class LinePicker(
 
     fun best(): String = order().first()
 
+    /** 是否已经有用真實下載量出來的樣本。 */
+    fun hasSamples(): Boolean = speeds.isNotEmpty() || scores.isNotEmpty()
+
     /** 優先順序：沒測過的最前，測過的按耗時升序 / 速度降序，冷卻中的墊底。 */
     fun order(): List<String> = pool.sortedBy { score(it) }
 

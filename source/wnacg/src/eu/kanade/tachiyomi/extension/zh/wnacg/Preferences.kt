@@ -7,29 +7,37 @@ import androidx.preference.SwitchPreferenceCompat
 
 internal const val IMG_DOMAINS_PREF = "imgDomains"
 internal const val IMG_DOMAIN_PREF = "imgDomain"
-internal const val LQ_PREF = "lowQualityWebp"
+// 換過 key：舊版預設是「原圖」，沿用舊 key 會讓老使用者一直用 2MB 的 PNG。
+internal const val LQ_PREF = "lowQualityWebpV2"
 internal const val API_DOMAINS_PREF = "apiDomains"
 internal const val API_LINE_PREF = "apiLine"
 
-// 官方 app_config 的第一项是 qy0.ru，无代理直连不可用（2026-11-30 实测 000），
-// 这里把实测可用的 wnimg1/3/4/6.cfd 排在前面，运行时会用 app_config 的列表覆盖。
-private val DEFAULT_IMG_DOMAINS =
+// 2026-12-06 無代理實測（同一張 1280px WebP，203842B）：
+// wnimg4 2.1s、wnimg6 2.6s、wnimg3 3.7s、wnimg1 7.1s 都 200；wnimg2.cfd / qy0.ru 連不上。
+// 所以按實測速度排，死的兩台墊底（仍保留，讓 app_config 換域名後有機會復活）。
+internal val DEFAULT_IMG_DOMAINS =
     listOf(
-        "wnimg1.cfd",
-        "wnimg3.cfd",
         "wnimg4.cfd",
         "wnimg6.cfd",
+        "wnimg3.cfd",
+        "wnimg1.cfd",
         "wnimg2.cfd",
         "qy0.ru",
     )
 
+/**
+ * 候選圖片域名：設定裡存的（app_config 下發）在前，內建實測清單在後兜底。
+ * 存過一組全是死域名的話，也不會把整台車開進溝裡。
+ */
 val SharedPreferences.imageDomains: List<String>
     get() {
-        return getString(IMG_DOMAINS_PREF, null)
-            ?.split(',')
-            ?.filter(String::isNotBlank)
-            ?.takeIf { it.isNotEmpty() }
-            ?: DEFAULT_IMG_DOMAINS
+        val stored =
+            getString(IMG_DOMAINS_PREF, null)
+                ?.split(',')
+                ?.map(String::trim)
+                ?.filter(String::isNotBlank)
+                .orEmpty()
+        return (stored + DEFAULT_IMG_DOMAINS).distinct()
     }
 
 /**
