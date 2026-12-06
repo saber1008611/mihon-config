@@ -18,9 +18,13 @@ import keiyoushi.utils.firstInstanceOrNull
 import keiyoushi.utils.getPreferences
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.tryParseDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonElement
 import okhttp3.Headers
@@ -46,6 +50,7 @@ abstract class WnacgApp :
     private val apiPicker = LinePicker(API_SEEDS.mapNotNull { it.toHttpUrlOrNull()?.host })
     private val imagePicker = LinePicker(preferences.imageDomains, bySpeed = true)
     private val imageMeasured = AtomicBoolean(false)
+    private val measureScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun Headers.Builder.configureHeaders(): Headers.Builder = set("User-Agent", USER_AGENT)
 
@@ -110,13 +115,23 @@ abstract class WnacgApp :
     }
 
     /**
-     * 第一次看章節時，用真實的圖片 URL 併發量一遍每台圖床的下載速度（各取前 64KB），
+     * 量圖床速度要花幾秒，**不能擋住取圖的請求**：先讓這一章立刻用目前最快的圖床出圖，
+     * 量測在背景跑完，下一章開始就用實測最快的。量測失敗不影響任何流程。
+     */
+    private fun warmUpImageHosts(sampleUrl: String) {
+        if (!imageMeasured.compareAndSet(false, true)) return
+        if (preferences.imageDomain.isNotEmpty()) return
+        measureScope.launch {
+            runCatching { measureImageHosts(sampleUrl) }
+        }
+    }
+
+    /**
+     * 用真實的圖片 URL 併發量一遍每台圖床的下載速度（各取前 32KB），
      * 之後就一直用最快的那台。圖床「首字節很快、吞吐很慢」的情況很常見，
      * 光探根域名或只量延遲都會挑錯，所以這裡量的是字節/毫秒。
      */
     private suspend fun measureImageHosts(sampleUrl: String) {
-        if (!imageMeasured.compareAndSet(false, true)) return
-        if (preferences.imageDomain.isNotEmpty()) return
 
         val template = (if (sampleUrl.startsWith("//")) "https:$sampleUrl" else sampleUrl).toHttpUrlOrNull() ?: return
         val prefix =
@@ -128,7 +143,10 @@ abstract class WnacgApp :
         val candidates =
             imagePicker
                 .order()
+                .filterNot { imagePicker.isCoolingDown(it) }
+                .take(5)
                 .map { domain -> if (prefix.isEmpty()) domain else "$prefix.$domain" }
+                .ifEmpty { listOf(template.host) }
 
         coroutineScope {
             candidates
@@ -159,7 +177,7 @@ abstract class WnacgApp :
                                 }
                             }.getOrDefault(0L)
                         val millis = (System.nanoTime() - started) / 1_000_000.0
-                        val domain = if (prefix.isEmpty()) host else host.removeSuffix(".$prefix")
+                                        val domain = if (prefix.isEmpty()) host else host.removeSuffix(".$prefix")
                         if (bytes > 0L) {
                             imagePicker.recordSpeed(domain, millis, bytes)
                         } else {
@@ -234,9 +252,10 @@ abstract class WnacgApp :
                 }
             }
 
-        raws.firstOrNull()?.let { measureImageHosts(it) }
+        raws.firstOrNull()?.let { warmUpImageHosts(it) }
 
-        return raws.mapIndexed { index, raw -> Page(index, imageUrl = raw.toImageUrl()) }
+        val pages = raws.mapIndexed { index, raw -> Page(index, imageUrl = raw.toImageUrl()) }
+        return pages
     }
 
     override val supportsFilterFetching: Boolean get() = true
@@ -425,7 +444,12 @@ abstract class WnacgApp :
         val prefix = if (url.host == current) "" else url.host.removeSuffix(".$current")
 
         val manual = preferences.imageDomain
-        val order = if (manual.isNotEmpty()) listOf(manual) else imagePicker.order()
+        val order = when {
+            manual.isNotEmpty() -> listOf(manual)
+            imagePicker.hasSamples() -> imagePicker.order()
+            // 還沒測速：直接用內建實測可用、最快的幾台，避免先撞死域名
+            else -> DEFAULT_IMG_DOMAINS
+        }
         val hosts = order.distinct().map { if (prefix.isEmpty()) it else "$prefix.$it" }
 
         var last: Exception? = null
@@ -573,7 +597,7 @@ abstract class WnacgApp :
         private const val SEED_TIMEOUT_MS = 8_000L
 
         // 圖床測速：每台只讀前 64KB，最多等 6s（死域名會立刻連不上，慢域名也不至於卡太久）。
-        private const val IMG_PROBE_TIMEOUT_MS = 6_000L
+        private const val IMG_PROBE_TIMEOUT_MS = 8_000L
         private const val IMG_PROBE_BYTES = 64L * 1024
 
         // 2026-11-30 无代理实测（app_config，毫秒）：wnapi3.cfd 1.4s、wnapi5.cfd 6.8s、wnfun1.buzz 6.9s、

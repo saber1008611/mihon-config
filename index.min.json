@@ -87,10 +87,10 @@
   {
     "name": "Tachiyomi: WNACG",
     "pkg": "eu.kanade.tachiyomi.extension.zh.wnacg",
-    "apk": "tachiyomi-zh.wnacg-v1.7.1.apk",
+    "apk": "tachiyomi-zh.wnacg-v1.7.2.apk",
     "lang": "zh",
-    "code": 1007001,
-    "version": "1.7.1",
+    "code": 1007002,
+    "version": "1.7.2",
     "nsfw": 1,
     "sources": [
       {

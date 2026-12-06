@@ -28,8 +28,8 @@ internal class LinePicker(
 
     fun best(): String = order().first()
 
-    /** 是否已经有用真實下載量出來的樣本。 */
-    fun hasSamples(): Boolean = speeds.isNotEmpty() || scores.isNotEmpty()
+    /** 是否已经有用真實下載量出來的樣本（失敗佔位的 0.0 不算）。 */
+    fun hasSamples(): Boolean = if (bySpeed) speeds.values.any { it > 0.0 } else scores.isNotEmpty()
 
     /** 優先順序：沒測過的最前，測過的按耗時升序 / 速度降序，冷卻中的墊底。 */
     fun order(): List<String> = pool.sortedBy { score(it) }
@@ -59,9 +59,21 @@ internal class LinePicker(
 
     fun isCoolingDown(host: String): Boolean = (cooling[host] ?: 0L) > System.currentTimeMillis()
 
+    /**
+     * 圖床模式下分四段：測到速度的（越快越前）→ 沒測過的 → 失敗過的 → 冷卻中的。
+     * 關鍵是「沒測過」和「失敗過」都不能排在「測到速度的」前面，
+     * 否則會把一張圖交給連不上的域名，使用者看到的就是一片空白。
+     */
     private fun score(host: String): Double = when {
-        isCoolingDown(host) -> COOLING_MS
-        bySpeed -> speeds[host]?.let { -it } ?: UNMEASURED
+        isCoolingDown(host) -> COOLING
+        bySpeed -> {
+            val speed = speeds[host]
+            when {
+                speed == null -> UNMEASURED_SPEED
+                speed <= 0.0 -> FAILED_SPEED
+                else -> -speed
+            }
+        }
         else -> scores[host] ?: UNMEASURED
     }
 
@@ -71,6 +83,10 @@ internal class LinePicker(
 
         /** 失敗過的線路佔位耗時，冷卻結束後仍排在真正可用的線路之後。 */
         const val FAILED_MS = 30_000.0
-        const val COOLING_MS = 1.0e9
+
+        /** 圖床模式的三個分界線：測到速度的一定在沒測過的前面。 */
+        const val UNMEASURED_SPEED = 1.0e6
+        const val FAILED_SPEED = 2.0e6
+        const val COOLING = 1.0e9
     }
 }
