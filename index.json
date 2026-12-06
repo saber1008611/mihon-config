@@ -89,8 +89,8 @@
     "pkg": "eu.kanade.tachiyomi.extension.zh.wnacg",
     "apk": "tachiyomi-zh.wnacg.apk",
     "lang": "zh",
-    "code": 1007002,
-    "version": "1.7.2",
+    "code": 1007003,
+    "version": "1.7.3",
     "nsfw": 1,
     "sources": [
       {
