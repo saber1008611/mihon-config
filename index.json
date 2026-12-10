@@ -138,10 +138,10 @@
   {
     "name": "Tachiyomi: Zerobyw",
     "pkg": "eu.kanade.tachiyomi.extension.zh.zerobyw",
-    "apk": "tachiyomi-zh.zerobyw-v9.0.1.apk",
+    "apk": "tachiyomi-zh.zerobyw-v9.0.2.apk",
     "lang": "zh",
-    "code": 900001,
-    "version": "9.0.1",
+    "code": 900002,
+    "version": "9.0.2",
     "nsfw": 1,
     "sources": [
       {
