@@ -135,5 +135,33 @@
 
     move-result-object p0
 
+    invoke-static {p0}, Leu/kanade/tachiyomi/extension/zh/copymanga/HeadersKt;->setAuth(Lokhttp3/Headers$Builder;)Lokhttp3/Headers$Builder;
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method public static final setAuth(Lokhttp3/Headers$Builder;)Lokhttp3/Headers$Builder;
+    .locals 3
+
+    invoke-static {}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmSign;->ts()Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, "X-Auth-Timestamp"
+
+    invoke-virtual {p0, v1, v0}, Lokhttp3/Headers$Builder;->set(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
+
+    invoke-static {v0}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmSign;->sig(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, "X-Auth-Signature"
+
+    invoke-virtual {p0, v1, v0}, Lokhttp3/Headers$Builder;->set(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
+
+    move-result-object p0
+
     return-object p0
 .end method

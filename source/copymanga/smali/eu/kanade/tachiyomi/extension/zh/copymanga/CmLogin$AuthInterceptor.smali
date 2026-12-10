@@ -56,6 +56,10 @@
     invoke-static {v1}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmLogin;->ensureLogin(Landroid/content/SharedPreferences;)Ljava/lang/String;
 
     move-result-object v1
+
+    .line 194
+    const-string v2, "CmLogin"
+
     const-string v3, "dfdeef4a3092d1ba1387c52cb3e6d254cea639b9"
 
     invoke-virtual {v3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -63,9 +67,6 @@
     move-result v3
 
     if-nez v3, :goto_0
-
-    .line 194
-    const-string v2, "CmLogin"
 
     if-eqz v1, :cond_1
 

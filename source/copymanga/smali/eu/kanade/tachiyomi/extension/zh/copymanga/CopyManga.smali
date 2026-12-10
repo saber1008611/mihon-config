@@ -450,6 +450,17 @@
     move-result-object v0
 
     .line 1086
+    new-instance v1, Leu/kanade/tachiyomi/extension/zh/copymanga/CmThrottle;
+
+    invoke-direct {v1}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmThrottle;-><init>()V
+
+    check-cast v1, Lokhttp3/Interceptor;
+
+    invoke-virtual {v0, v1}, Lokhttp3/OkHttpClient$Builder;->addInterceptor(Lokhttp3/Interceptor;)Lokhttp3/OkHttpClient$Builder;
+
+    move-result-object v0
+
+    .line 1086
     invoke-static {}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmNet;->failover()Lokhttp3/Interceptor;
 
     move-result-object v1

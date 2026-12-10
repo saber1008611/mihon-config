@@ -60,7 +60,7 @@
 
 .field public static final CHAPTER_COMMENTS_PREF:Ljava/lang/String; = "chapterComments"
 
-.field public static final DEFAULT_APP_VERSION:Ljava/lang/String; = "2026.08.21"
+.field public static final DEFAULT_APP_VERSION:Ljava/lang/String; = "3.1.1"
 
 .field public static final DEFAULT_RESOLUTION:Ljava/lang/String; = "800"
 

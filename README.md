@@ -21,7 +21,7 @@ https://raw.githubusercontent.com/saber1008611/mihon-config/main/index.min.json
 
 | 源 | 版本 | 介绍 |
 | --- | --- | --- |
-| 拷贝漫画 | 1.6.101 | 上游 copy20 1.4.57 反编译重建：补回丢失的 `version` 请求头（缺它服务端只回 5 字节 `error`，这是之前「热门能出、看不了漫画」的根因）、`appVersion` 默认值提到 3.1.1、UA 改官方 `Dart/3.9`；域名走 `api.copy2000.online` / `api.copy4000.com` / `api.copy5000.com`，DNS 失败自动裸 UDP 兜底 + 换线重试；已无热辣线路；详情端点改用 `/api/v3/comic2/`（旧的 `comic` 路径服务端已返回 404）；未登录时不再发送内置的借用 token（官方未登录就不带 `authorization`，带上去反而被判定「破解版」限流） |
+| 拷贝漫画 | 1.6.108 | 上游 copy20 1.4.57 反编译重建：补回丢失的 `version` 请求头（缺它服务端只回 5 字节 `error`，这是之前「热门能出、看不了漫画」的根因）、`appVersion` 默认值提到 3.1.1、UA 改官方 `Dart/3.9`；域名走 `api.copy2000.online` / `api.copy4000.com` / `api.copy5000.com`，DNS 失败自动裸 UDP 兜底 + 换线重试；已无热辣线路；详情端点改用 `/api/v3/comic2/`（旧的 `comic` 路径服务端已返回 404）；未登录时不再发送内置的借用 token（官方未登录就不带 `authorization`，带上去反而被判定「破解版」限流） | 1.6.108：`version` 头改为官方 3.1.1（旧值 `2026.08.21` 会被服务端认成「破解版客户端」，整站 API 直接 210 封一小时），并补发 `X-Auth-Timestamp`/`X-Auth-Signature`（HMAC-SHA256，key 取官方 `.env` 里 `APP_KEY_VALUE`） |
 | 熱辣漫畫 | 1.6.2 | 官方 keiyoushi 的 relamanhua 源，走 api.manga2026.xyz，與拷貝漫畫分開裝 |
 | 禁漫天堂 | 1.6.66 | 接口与图片均自动换线|
 | 漫小肆 | 1.6.4 | 启动时从发布页 mxs8.cc 自动获取最新域名并探活，默认直连 www.jjmhw13.one |
