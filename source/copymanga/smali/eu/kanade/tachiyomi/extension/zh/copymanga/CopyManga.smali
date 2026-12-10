@@ -2045,6 +2045,10 @@
 
     move-result-object v2
 
+    invoke-static {v2}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmUrl;->normalize(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v2
+
     const-string v3, "/chapter/"
 
     const-string v4, "/chapter2/"
