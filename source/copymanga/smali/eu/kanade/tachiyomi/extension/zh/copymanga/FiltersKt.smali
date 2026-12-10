@@ -422,12 +422,12 @@
     if-eqz v0, :cond_1
 
     .line 34
-    invoke-static {p0}, Leu/kanade/tachiyomi/extension/zh/copymanga/FiltersKt;->fetchGenres(Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;)V
+    nop
 
     .line 35
     new-instance p0, Leu/kanade/tachiyomi/source/model/Filter$Header;
 
-    const-string v0, "\u70b9\u51fb\u201c\u91cd\u7f6e\u201d\u5c1d\u8bd5\u5237\u65b0\u9898\u6750\u5206\u7c7b"
+    const-string v0, "\u9898\u6750\u5206\u7c7b\uff1a\u5b98\u65b9\u63a5\u53e3\u5df2\u4e0b\u7ebf\uff0c\u6b64\u7b5b\u9009\u6682\u4e0d\u53ef\u7528"
 
     invoke-direct {p0, v0}, Leu/kanade/tachiyomi/source/model/Filter$Header;-><init>(Ljava/lang/String;)V
 

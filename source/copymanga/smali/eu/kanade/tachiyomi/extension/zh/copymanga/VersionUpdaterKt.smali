@@ -73,6 +73,8 @@
 .method public static final declared-synchronized updateVersion(Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;Lokhttp3/OkHttpClient;Landroid/content/SharedPreferences;)V
     .locals 8
 
+    return-void
+
     const-class v0, Leu/kanade/tachiyomi/extension/zh/copymanga/VersionUpdaterKt;
 
     monitor-enter v0
@@ -126,7 +128,23 @@
 
     const/4 v3, 0x0
 
-    invoke-static {v1, v3, v3, v2, v3}, Leu/kanade/tachiyomi/network/RequestsKt;->GET$default(Ljava/lang/String;Lokhttp3/Headers;Lokhttp3/CacheControl;ILjava/lang/Object;)Lokhttp3/Request;
+    invoke-virtual {p0}, Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;->getApiHeaders()Lokhttp3/Headers;
+
+    move-result-object v6
+
+    const-string v5, "CmVer"
+
+    invoke-static {v5, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+
+    invoke-virtual {v6}, Lokhttp3/Headers;->toString()Ljava/lang/String;
+
+    move-result-object v5
+
+    const-string v7, "CmVer"
+
+    invoke-static {v7, v5}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+
+    invoke-static {v1, v6, v3, v2, v3}, Leu/kanade/tachiyomi/network/RequestsKt;->GET$default(Ljava/lang/String;Lokhttp3/Headers;Lokhttp3/CacheControl;ILjava/lang/Object;)Lokhttp3/Request;
 
     move-result-object v1
 

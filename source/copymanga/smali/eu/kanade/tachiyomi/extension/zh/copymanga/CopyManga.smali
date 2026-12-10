@@ -487,9 +487,9 @@
     move-result-object v0
 
     .line 1087
-    invoke-static {}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmNet;->dns()Lokhttp3/Dns;
+    new-instance v1, Leu/kanade/tachiyomi/extension/zh/copymanga/CmDnsCache;
 
-    move-result-object v1
+    invoke-direct {v1}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmDnsCache;-><init>()V
 
     invoke-virtual {v0, v1}, Lokhttp3/OkHttpClient$Builder;->dns(Lokhttp3/Dns;)Lokhttp3/OkHttpClient$Builder;
 
