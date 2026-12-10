@@ -1392,6 +1392,10 @@
 
     move-result-object v6
 
+    invoke-static {v6}, Leu/kanade/tachiyomi/extension/zh/copymanga/HotFilter;->filter([Ljava/lang/String;)[Ljava/lang/String;
+
+    move-result-object v6
+
     check-cast v6, [Ljava/lang/CharSequence;
 
     invoke-virtual {v5, v6}, Landroidx/preference/ListPreference;->setEntries([Ljava/lang/CharSequence;)V
@@ -1400,6 +1404,10 @@
     sget-object v6, Leu/kanade/tachiyomi/extension/zh/copymanga/ApiDomainOption;->Companion:Leu/kanade/tachiyomi/extension/zh/copymanga/ApiDomainOption$Companion;
 
     invoke-virtual {v6}, Leu/kanade/tachiyomi/extension/zh/copymanga/ApiDomainOption$Companion;->getENTRY_KEYS()[Ljava/lang/String;
+
+    move-result-object v6
+
+    invoke-static {v6}, Leu/kanade/tachiyomi/extension/zh/copymanga/HotFilter;->filter([Ljava/lang/String;)[Ljava/lang/String;
 
     move-result-object v6
 

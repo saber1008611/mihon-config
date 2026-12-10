@@ -52,6 +52,10 @@ abstract class WnacgApp :
     private val imageMeasured = AtomicBoolean(false)
     private val measureScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // 降質 WebP 可用性（null = 還沒試過），見 lqWorks()
+    @Volatile private var lqAvailable: Boolean? = null
+    @Volatile private var lqCheckedAt: Long? = null
+
     override fun Headers.Builder.configureHeaders(): Headers.Builder = set("User-Agent", USER_AGENT)
 
     override suspend fun fetchBaseUrls(client: OkHttpClient): List<String> {
@@ -243,9 +247,15 @@ abstract class WnacgApp :
         val data = pages(aid)
         val useLq = preferences.useLq
 
+        // 降質 WebP 不是每條線路都給（實測 webp.* 鏡像會回 403），
+        // 先用第一張試一次：拿不到就整章退回原圖，
+        // 否則每張圖都要在六台鏡像上各撞一次 403，一頁要等好幾秒。
+        val lqUsable = useLq && data.pages.firstOrNull()?.lq?.isNotBlank() == true &&
+            runCatching { lqWorks(data.pages.first().lq!!.toImageUrl()) }.getOrDefault(false)
+
         val raws =
             data.pages.map { page ->
-                if (useLq) {
+                if (lqUsable) {
                     page.lq?.takeIf(String::isNotBlank) ?: page.url
                 } else {
                     page.url
@@ -475,6 +485,11 @@ abstract class WnacgApp :
                 return response
             }
             response.close()
+            // 403 是「這條線不給這個前綴」（例如 webp.* 整片被擋），換鏡像結果一樣，別再空轉六次
+            if (response.code == 403) {
+                last = IOException("image HTTP 403 @ $host")
+                break
+            }
             imagePicker.fail(bare, 30_000L)
             last = IOException("image HTTP ${response.code} @ $host")
         }
@@ -491,6 +506,26 @@ abstract class WnacgApp :
 
     private fun isImageResponse(response: Response): Boolean =
         response.isSuccessful && response.body.contentType()?.type?.startsWith("image") == true
+
+    /**
+     * 試一張降質 WebP：拿得到圖才算可用（403/404 說明這條線根本不給 WebP）。
+     * 10 分鐘內只試一次，免得每章都多一個請求。
+     */
+    private suspend fun lqWorks(url: String): Boolean {
+        val now = System.currentTimeMillis()
+        val checkedAt = lqCheckedAt
+        if (checkedAt != null && now - checkedAt < 600_000L) return lqAvailable == true
+        val ok = runCatching {
+            withTimeout(3_000L) {
+                client
+                    .get(url.toHttpUrlOrNull() ?: return@withTimeout false, Fetch.IMAGE, ensureSuccess = false)
+                    .use { response -> isImageResponse(response) }
+            }
+        }.getOrDefault(false)
+        lqAvailable = ok
+        lqCheckedAt = now
+        return ok
+    }
 
 
     private fun AlbumDto.toSManga(): SManga {

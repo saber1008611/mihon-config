@@ -346,3 +346,30 @@ ecd95fa26aef3c531826efe7066a1f6a141fbb2e60109c9512142959985188ea
 | 哔咔登录 + 列表 | 成功，20 条 |
 | 哔咔封面 | 镜像 `storage-b.go2778.com` HTTP 200 / 22796 字节 JPEG（原站 502） |
 | 拷贝域名 | `api.copy2000.online` 1038ms、`api.copy2000.site` 1044ms、`api.copy-manga.com` 1098ms、`api.copy202601.com` 1200ms、`api.copy4000.com` 1866ms、`api.copy5000.com` 1588ms 均可用；`api.mangacopy.com` / `mapi.copy20.com` / `api.2026copy.com` / `api.copy3000.com` 被重置 |
+
+### 紳士漫畫 1.6.1007004（2026-12-10，WebP 先探测、403 快速放弃）
+
+用户反馈「绅士漫画加载太慢」。查设备发现装的是 **9.0.1（versionCode 900001，网页抓取版）**，
+而 `www.wnacg.com` 今天实测 12s 超时（已死）——慢的主因是版本没升上来，不是代码。
+
+代码侧同时补两处，避免「降質 WebP 走不通时每页空转六次」：
+
+- `getPageList` 先用本章第一张 `lq` 试一次（3s 超时，结果缓存 10 分钟）：
+  拿不到图就整章退回原图 PNG，而不是每张图都在 `webp.wnimg*` 上撞 403。
+- `handleImageHostFailure` 遇到 **403 直接放弃换镜像**（403 是前缀级封锁，换域名结果一样）。
+
+**2026-12-10 无代理实测（同一张 1280px PNG，`/data/4085/01/001.png?verify=…`）**
+
+| 图床 | 结果 |
+|---|---|
+| `img5.wnimg2.cfd` | 200，TTFB **0.49s**，1.72MB 下完（最快） |
+| `img5.wnimg4.cfd` | 200，TTFB 2.67s，2.04MB 下完 |
+| `img5.wnimg6.cfd` | TTFB 0.94s，1.08MB 后超时 |
+| `img5.wnimg1.cfd` | TTFB 1.42s，1.70MB 后超时 |
+| `img5.wnimg3.cfd` | TTFB 1.81s，0.95MB 后超时 |
+| `img5.qy0.ru` | 连接被重置 |
+| `webp.wnimg1/2/3/4/6.cfd` | 一律 **403**（带不带 Referer 都一样），`webp.wnacg.download` 不解析 |
+
+接口线（`act=albums`，2026-12-10）：`api.wnfun1.buzz` 1.09s、`api.wnapi3.cfd` 1.15s、
+`api.wnapi4.cfd` 1.23s、`api.wnfun3.site` 1.50s、`api.wnapi5.cfd` 1.81s、`api.wnfun1.site` 2.29s，
+`app_config` 下发的 `edge2.crestmetric.com` 1.64s、`s1.crestmetric.com` 2.46s、`api.wnfun2.*` 1.09–2.55s。
