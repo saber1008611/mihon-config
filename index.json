@@ -9,27 +9,10 @@
     "nsfw": 1,
     "sources": [
       {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
-      {
         "id": "6696312508930833206",
         "lang": "zh",
-        "name": "拷貝漫畫",
-        "baseUrl": "https://www.copy2000.online"
+        "name": "拷贝漫画",
+        "baseUrl": "https://www.mangacopy.com"
       }
     ]
   },
@@ -42,40 +25,6 @@
     "version": "1.6.67",
     "nsfw": 1,
     "sources": [
-      {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "name": "Tachiyomi: CopyManga",
-            "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-            "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-            "lang": "zh",
-            "code": 109,
-            "version": "1.6.109",
-            "nsfw": 1,
-            "sources": [
-              {
-                "id": "6696312508930833206",
-                "lang": "zh",
-                "name": "拷貝漫畫",
-                "baseUrl": "https://www.copy2000.online"
-              }
-            ]
-          },
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
       {
         "id": "6286738698187452081",
         "lang": "zh",
@@ -94,40 +43,6 @@
     "nsfw": 0,
     "sources": [
       {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "name": "Tachiyomi: CopyManga",
-            "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-            "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-            "lang": "zh",
-            "code": 109,
-            "version": "1.6.109",
-            "nsfw": 1,
-            "sources": [
-              {
-                "id": "6696312508930833206",
-                "lang": "zh",
-                "name": "拷貝漫畫",
-                "baseUrl": "https://www.copy2000.online"
-              }
-            ]
-          },
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
-      {
         "id": "106011",
         "lang": "zh",
         "name": "Komiic",
@@ -144,40 +59,6 @@
     "version": "1.6.4",
     "nsfw": 1,
     "sources": [
-      {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "name": "Tachiyomi: CopyManga",
-            "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-            "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-            "lang": "zh",
-            "code": 109,
-            "version": "1.6.109",
-            "nsfw": 1,
-            "sources": [
-              {
-                "id": "6696312508930833206",
-                "lang": "zh",
-                "name": "拷貝漫畫",
-                "baseUrl": "https://www.copy2000.online"
-              }
-            ]
-          },
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
       {
         "id": "1939536259784675646",
         "lang": "zh",
@@ -196,40 +77,6 @@
     "nsfw": 1,
     "sources": [
       {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "name": "Tachiyomi: CopyManga",
-            "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-            "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-            "lang": "zh",
-            "code": 109,
-            "version": "1.6.109",
-            "nsfw": 1,
-            "sources": [
-              {
-                "id": "6696312508930833206",
-                "lang": "zh",
-                "name": "拷貝漫畫",
-                "baseUrl": "https://www.copy2000.online"
-              }
-            ]
-          },
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
-      {
         "id": "5768337869316468367",
         "lang": "zh",
         "name": "哔咔漫画",
@@ -246,40 +93,6 @@
     "version": "1.6.5",
     "nsfw": 0,
     "sources": [
-      {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "name": "Tachiyomi: CopyManga",
-            "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-            "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-            "lang": "zh",
-            "code": 109,
-            "version": "1.6.109",
-            "nsfw": 1,
-            "sources": [
-              {
-                "id": "6696312508930833206",
-                "lang": "zh",
-                "name": "拷貝漫畫",
-                "baseUrl": "https://www.copy2000.online"
-              }
-            ]
-          },
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
       {
         "id": "3001986353",
         "lang": "zh",
@@ -298,40 +111,6 @@
     "nsfw": 1,
     "sources": [
       {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "name": "Tachiyomi: CopyManga",
-            "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-            "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-            "lang": "zh",
-            "code": 109,
-            "version": "1.6.109",
-            "nsfw": 1,
-            "sources": [
-              {
-                "id": "6696312508930833206",
-                "lang": "zh",
-                "name": "拷貝漫畫",
-                "baseUrl": "https://www.copy2000.online"
-              }
-            ]
-          },
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
-      {
         "id": "6551136894818591762",
         "lang": "zh",
         "name": "绅士漫画",
@@ -349,40 +128,6 @@
     "nsfw": 0,
     "sources": [
       {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "name": "Tachiyomi: CopyManga",
-            "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-            "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-            "lang": "zh",
-            "code": 109,
-            "version": "1.6.109",
-            "nsfw": 1,
-            "sources": [
-              {
-                "id": "6696312508930833206",
-                "lang": "zh",
-                "name": "拷貝漫畫",
-                "baseUrl": "https://www.copy2000.online"
-              }
-            ]
-          },
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
-      {
         "id": "106002",
         "lang": "zh",
         "name": "在漫画",
@@ -396,43 +141,9 @@
     "apk": "tachiyomi-zh.zerobyw-v9.0.1.apk",
     "lang": "zh",
     "code": 900001,
-    "version": "1.6.1",
+    "version": "9.0.1",
     "nsfw": 1,
     "sources": [
-      {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "name": "Tachiyomi: CopyManga",
-            "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-            "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-            "lang": "zh",
-            "code": 109,
-            "version": "1.6.109",
-            "nsfw": 1,
-            "sources": [
-              {
-                "id": "6696312508930833206",
-                "lang": "zh",
-                "name": "拷貝漫畫",
-                "baseUrl": "https://www.copy2000.online"
-              }
-            ]
-          },
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
       {
         "id": "900001",
         "lang": "zh",
