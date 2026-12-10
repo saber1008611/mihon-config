@@ -2,10 +2,10 @@
   {
     "name": "Tachiyomi: CopyManga",
     "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-    "apk": "tachiyomi-zh.copymanga-v1.6.130.apk",
+    "apk": "tachiyomi-zh.copymanga-v1.6.131.apk",
     "lang": "zh",
-    "code": 130,
-    "version": "1.6.130",
+    "code": 131,
+    "version": "1.6.131",
     "nsfw": 1,
     "sources": [
       {
