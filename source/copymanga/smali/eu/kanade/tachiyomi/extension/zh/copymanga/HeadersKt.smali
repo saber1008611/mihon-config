@@ -129,13 +129,9 @@
 
     move-result-object p0
 
-    const-string v1, "Dart/3.9 (dart:io)"
+    const-string v1, "COPY/3.1.1"
 
     invoke-static {p0, v1}, Leu/kanade/tachiyomi/extension/zh/copymanga/HeadersKt;->setUserAgent(Lokhttp3/Headers$Builder;Ljava/lang/String;)Lokhttp3/Headers$Builder;
-
-    move-result-object p0
-
-    invoke-static {p0}, Leu/kanade/tachiyomi/extension/zh/copymanga/HeadersKt;->setAuth(Lokhttp3/Headers$Builder;)Lokhttp3/Headers$Builder;
 
     move-result-object p0
 

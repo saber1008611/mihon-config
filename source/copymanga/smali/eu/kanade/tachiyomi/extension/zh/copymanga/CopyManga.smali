@@ -346,9 +346,15 @@
 
     const-string v4, "platform"
 
-    const-string v5, "1"
+    const-string v5, "3"
 
     .line 76
+    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->add(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
+
+    const-string v4, "versioncode"
+
+    const-string v5, "85"
+
     invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->add(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
 
     # move-result-object v2
@@ -914,7 +920,7 @@
 
     move-result-object p0
 
-    invoke-static {p0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNull(Ljava/lang/Object;)V
+    if-eqz p0, :cond_6
 
     invoke-virtual {p0}, Ljava/util/LinkedHashMap;->values()Ljava/util/Collection;
 
@@ -1545,7 +1551,7 @@
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    const-string v1, "/api/v3/comics?ordering=-datetime_updated&limit=30&offset="
+    const-string v1, "/api/v3/update/newest?limit=30&offset="
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -2208,7 +2214,7 @@
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    const-string v1, "/api/v3/comics?ordering=-popular&limit=30&offset="
+    const-string v1, "/api/v3/recs?pos=3200102&limit=30&offset="
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 

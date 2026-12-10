@@ -4,7 +4,7 @@
 
 
 # static fields
-.field private static final KEY:Ljava/lang/String; = "ggmxzqkjjrwmbptastlslb2025.05.22"
+.field private static final KEY:Ljava/lang/String; = "3af08590311032efe0660550a0563a53"
 
 
 # direct methods
@@ -33,7 +33,7 @@
     .line 28
     new-instance v3, Ljavax/crypto/spec/SecretKeySpec;
 
-    const-string v4, "ggmxzqkjjrwmbptastlslb2025.05.22"
+    const-string v4, "3af08590311032efe0660550a0563a53"
 
     invoke-virtual {v4, v0}, Ljava/lang/String;->getBytes(Ljava/lang/String;)[B
 

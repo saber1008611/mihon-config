@@ -134,6 +134,22 @@
     .line 160
     :cond_0
     nop
+    # injected: per-request auth signature
+    invoke-virtual {v1}, Lokhttp3/Request;->newBuilder()Lokhttp3/Request$Builder;
+    move-result-object v4
+    invoke-static {}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmSign;->ts()Ljava/lang/String;
+    move-result-object v5
+    invoke-static {v5}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmSign;->sig(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v6
+    const-string v7, "X-Auth-Timestamp"
+    invoke-virtual {v4, v7, v5}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Request$Builder;
+    move-result-object v4
+    const-string v7, "X-Auth-Signature"
+    invoke-virtual {v4, v7, v6}, Lokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Request$Builder;
+    move-result-object v4
+    invoke-virtual {v4}, Lokhttp3/Request$Builder;->build()Lokhttp3/Request;
+    move-result-object v1
+    # end injected
 
     .line 161
     const/4 v3, 0x0
