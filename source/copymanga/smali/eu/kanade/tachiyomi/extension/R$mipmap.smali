@@ -14,7 +14,7 @@
 
 
 # static fields
-.field public static ic_launcher:I = 0x7f010000
+.field public static final ic_launcher:I = 0x7f010000
 
 
 # direct methods

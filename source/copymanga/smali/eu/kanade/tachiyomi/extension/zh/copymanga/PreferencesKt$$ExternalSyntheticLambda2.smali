@@ -6,26 +6,11 @@
 .implements Landroidx/preference/Preference$OnPreferenceChangeListener;
 
 
-# instance fields
-.field public final synthetic f$0:Landroidx/preference/SwitchPreferenceCompat;
-
-.field public final synthetic f$1:Landroidx/preference/SwitchPreferenceCompat;
-
-.field public final synthetic f$2:Landroidx/preference/EditTextPreference;
-
-
 # direct methods
-.method public synthetic constructor <init>(Landroidx/preference/SwitchPreferenceCompat;Landroidx/preference/SwitchPreferenceCompat;Landroidx/preference/EditTextPreference;)V
+.method public synthetic constructor <init>()V
     .locals 0
 
-    .line 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-
-    iput-object p1, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt$$ExternalSyntheticLambda2;->f$0:Landroidx/preference/SwitchPreferenceCompat;
-
-    iput-object p2, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt$$ExternalSyntheticLambda2;->f$1:Landroidx/preference/SwitchPreferenceCompat;
-
-    iput-object p3, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt$$ExternalSyntheticLambda2;->f$2:Landroidx/preference/EditTextPreference;
 
     return-void
 .end method
@@ -33,16 +18,9 @@
 
 # virtual methods
 .method public final onPreferenceChange(Landroidx/preference/Preference;Ljava/lang/Object;)Z
-    .locals 3
+    .locals 0
 
-    .line 0
-    iget-object v0, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt$$ExternalSyntheticLambda2;->f$0:Landroidx/preference/SwitchPreferenceCompat;
-
-    iget-object v1, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt$$ExternalSyntheticLambda2;->f$1:Landroidx/preference/SwitchPreferenceCompat;
-
-    iget-object v2, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt$$ExternalSyntheticLambda2;->f$2:Landroidx/preference/EditTextPreference;
-
-    invoke-static {v0, v1, v2, p1, p2}, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt;->$r8$lambda$NhoJbVNgf34o-AcKLi90RoWJjP8(Landroidx/preference/SwitchPreferenceCompat;Landroidx/preference/SwitchPreferenceCompat;Landroidx/preference/EditTextPreference;Landroidx/preference/Preference;Ljava/lang/Object;)Z
+    invoke-static {p1, p2}, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt;->$r8$lambda$7W6WoE4PV-4wxy8AWWeKQp2nN4U(Landroidx/preference/Preference;Ljava/lang/Object;)Z
 
     move-result p1
 

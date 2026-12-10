@@ -10,7 +10,6 @@
 .method public synthetic constructor <init>()V
     .locals 0
 
-    .line 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -21,8 +20,7 @@
 .method public final onPreferenceChange(Landroidx/preference/Preference;Ljava/lang/Object;)Z
     .locals 0
 
-    .line 0
-    invoke-static {p1, p2}, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt;->$r8$lambda$qJryTn_WsLXs232tjCT6RmZYO7E(Landroidx/preference/Preference;Ljava/lang/Object;)Z
+    invoke-static {p1, p2}, Leu/kanade/tachiyomi/extension/zh/copymanga/PreferencesKt;->$r8$lambda$sXGmSXYyj7zIlezNBSFtxI6iaS0(Landroidx/preference/Preference;Ljava/lang/Object;)Z
 
     move-result p1
 

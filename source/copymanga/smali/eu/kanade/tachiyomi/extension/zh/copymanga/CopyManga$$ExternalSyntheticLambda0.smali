@@ -3,36 +3,34 @@
 .source "D8$$SyntheticClass"
 
 # interfaces
-.implements Lkotlin/jvm/functions/Function0;
+.implements Lrx/functions/Func1;
 
 
 # instance fields
-.field public final synthetic f$0:Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;
+.field public final synthetic f$0:Lkotlin/jvm/functions/Function1;
 
 
 # direct methods
-.method public synthetic constructor <init>(Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;)V
+.method public synthetic constructor <init>(Lkotlin/jvm/functions/Function1;)V
     .locals 0
 
-    .line 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    iput-object p1, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga$$ExternalSyntheticLambda0;->f$0:Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;
+    iput-object p1, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga$$ExternalSyntheticLambda0;->f$0:Lkotlin/jvm/functions/Function1;
 
     return-void
 .end method
 
 
 # virtual methods
-.method public final invoke()Ljava/lang/Object;
+.method public final call(Ljava/lang/Object;)Ljava/lang/Object;
     .locals 1
 
-    .line 0
-    iget-object v0, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga$$ExternalSyntheticLambda0;->f$0:Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;
+    iget-object v0, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga$$ExternalSyntheticLambda0;->f$0:Lkotlin/jvm/functions/Function1;
 
-    invoke-static {v0}, Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;->$r8$lambda$ey4ImmzkW36Z4xd49gkMf494L3Y(Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;)Leu/kanade/tachiyomi/extension/zh/copymanga/CommentFilter;
+    invoke-static {v0, p1}, Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;->$r8$lambda$ao4GgedQa9c-GhkUyACQ07Vf_Zw(Lkotlin/jvm/functions/Function1;Ljava/lang/Object;)Leu/kanade/tachiyomi/source/model/MangasPage;
 
-    move-result-object v0
+    move-result-object p1
 
-    return-object v0
+    return-object p1
 .end method
