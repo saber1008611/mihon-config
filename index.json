@@ -238,57 +238,6 @@
     ]
   },
   {
-    "name": "Tachiyomi: Relamanhua",
-    "pkg": "eu.kanade.tachiyomi.extension.zh.relamanhua",
-    "apk": "tachiyomi-zh.relamanhua-v1.6.2.apk",
-    "lang": "zh",
-    "code": 106002,
-    "version": "1.6.2",
-    "nsfw": 1,
-    "sources": [
-      {
-        "name": "Tachiyomi: CopyManga",
-        "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-        "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-        "lang": "zh",
-        "code": 109,
-        "version": "1.6.109",
-        "nsfw": 1,
-        "sources": [
-          {
-            "name": "Tachiyomi: CopyManga",
-            "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-            "apk": "tachiyomi-zh.copymanga-v1.6.109.apk",
-            "lang": "zh",
-            "code": 109,
-            "version": "1.6.109",
-            "nsfw": 1,
-            "sources": [
-              {
-                "id": "6696312508930833206",
-                "lang": "zh",
-                "name": "拷貝漫畫",
-                "baseUrl": "https://www.copy2000.online"
-              }
-            ]
-          },
-          {
-            "id": "6696312508930833206",
-            "lang": "zh",
-            "name": "拷貝漫畫",
-            "baseUrl": "https://www.copy2000.online"
-          }
-        ]
-      },
-      {
-        "id": "5741863568975065801",
-        "lang": "zh",
-        "name": "熱辣漫畫",
-        "baseUrl": "https://m.2024manga.com"
-      }
-    ]
-  },
-  {
     "name": "Tachiyomi: VomicMHPlus",
     "pkg": "eu.kanade.tachiyomi.extension.zh.vomicmh",
     "apk": "tachiyomi-zh.vomicmh-v1.6.5.apk",
