@@ -22,20 +22,20 @@
 
 # direct methods
 .method static constructor <clinit>()V
-    .locals 5
+    .locals 9
 
+    # kira routes: 线路2（当前可用）→ 线路1（热辣旧节点）→ 拷贝官方域名兜底
     .line 32
-    const-string v0, "api.copy4000.com"
+    const-string v0, "mapi.elfgjfghkk.club"
+    const-string v1, "mapi.fgjfghkkcenter.club"
+    const-string v2, "mapi.fgjfghkk.club"
+    const-string v3, "mapi.hotmangasg.com"
+    const-string v4, "mapi.hotmangasd.com"
+    const-string v5, "mapi.hotmangasf.com"
+    const-string v6, "api.copy202602.com"
+    const-string v7, "api.copy4000.com"
 
-    const-string v1, "api.copy5000.com"
-
-    const-string v2, "api.copy2000.online"
-
-    const-string v3, "api.copy-manga.com"
-
-    const-string v4, "api.copy202602.com"
-
-    filled-new-array {v2, v3, v4, v0, v1}, [Ljava/lang/String;
+    filled-new-array/range {v0 .. v7}, [Ljava/lang/String;
 
     move-result-object v0
 

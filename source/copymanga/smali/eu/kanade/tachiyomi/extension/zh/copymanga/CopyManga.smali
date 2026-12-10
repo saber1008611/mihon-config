@@ -315,10 +315,10 @@
 
     const-string v3, "source"
 
-    const-string v4, ""
+    const-string v4, "copyApp"
 
     .line 73
-    invoke-virtual {v2, v3, v4}, Lokhttp3/Headers$Builder;->add(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
+    invoke-virtual {v2, v3, v4}, Lokhttp3/Headers$Builder;->set(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
 
     move-result-object v2
 
@@ -349,13 +349,13 @@
     const-string v5, "3"
 
     .line 76
-    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->add(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
+    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->set(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
 
     const-string v4, "versioncode"
 
     const-string v5, "85"
 
-    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->add(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
+    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->set(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
 
     # move-result-object v2
 
@@ -364,8 +364,19 @@
     const-string v5, "b4c89ca4104ea9a97750314d791520ac"
 
     .line 77
-    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->add(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
+    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->set(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
 
+    move-result-object v2
+
+    const-string v4, "region"
+    const-string v5, "1"
+    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->set(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
+    const-string v4, "webp"
+    const-string v5, "1"
+    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->set(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
+    const-string v4, "referer"
+    const-string v5, "com.copymanga.app-3.1.1"
+    invoke-virtual {v2, v4, v5}, Lokhttp3/Headers$Builder;->set(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Headers$Builder;
     move-result-object v2
 
     .line 78
@@ -485,6 +496,10 @@
     move-result-object v0
 
     .line 109
+    new-instance v1, Leu/kanade/tachiyomi/extension/zh/copymanga/CmPageFix;
+    invoke-direct {v1}, Leu/kanade/tachiyomi/extension/zh/copymanga/CmPageFix;-><init>()V
+    invoke-virtual {v0, v1}, Lokhttp3/OkHttpClient$Builder;->addInterceptor(Lokhttp3/Interceptor;)Lokhttp3/OkHttpClient$Builder;
+
     invoke-virtual {v0}, Lokhttp3/OkHttpClient$Builder;->build()Lokhttp3/OkHttpClient;
 
     move-result-object v0
