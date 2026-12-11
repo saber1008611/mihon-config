@@ -2,10 +2,10 @@
   {
     "name": "Tachiyomi: CopyManga",
     "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-    "apk": "tachiyomi-zh.copymanga-v1.6.131.apk",
+    "apk": "tachiyomi-zh.copymanga-v1.6.136.apk",
     "lang": "zh",
-    "code": 131,
-    "version": "1.6.131",
+    "code": 136,
+    "version": "1.6.136",
     "nsfw": 1,
     "sources": [
       {
@@ -155,10 +155,10 @@
   {
     "name": "Tachiyomi: Kaobei Direct",
     "pkg": "eu.kanade.tachiyomi.extension.zh.kaobeimanhuaapp",
-    "apk": "tachiyomi-zh.kaobeimanhuaapp-v1.6.23.apk",
+    "apk": "tachiyomi-zh.kaobeimanhuaapp-v1.6.24.apk",
     "lang": "zh",
-    "code": 23,
-    "version": "1.6.23",
+    "code": 24,
+    "version": "1.6.24",
     "nsfw": 1,
     "sources": [
       {

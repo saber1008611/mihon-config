@@ -24,16 +24,16 @@
 .method static constructor <clinit>()V
     .locals 9
 
-    # kira routes: 线路2（当前可用）→ 线路1（热辣旧节点）→ 拷贝官方域名兜底
+    # 前三条是不触发 210 的节点，后五条是拷贝官方域名（210 时由 bad-body 判定自动跳过）
     .line 32
     const-string v0, "mapi.elfgjfghkk.club"
     const-string v1, "mapi.fgjfghkkcenter.club"
     const-string v2, "mapi.fgjfghkk.club"
-    const-string v3, "mapi.hotmangasg.com"
-    const-string v4, "mapi.hotmangasd.com"
-    const-string v5, "mapi.hotmangasf.com"
-    const-string v6, "api.copy202602.com"
-    const-string v7, "api.copy4000.com"
+    const-string v3, "api.copy202602.com"
+    const-string v4, "api.copy4000.com"
+    const-string v5, "api.copy5000.com"
+    const-string v6, "api.copy2000.online"
+    const-string v7, "api.copy-manga.com"
 
     filled-new-array/range {v0 .. v7}, [Ljava/lang/String;
 

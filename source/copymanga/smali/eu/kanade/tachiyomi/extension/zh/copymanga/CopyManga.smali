@@ -410,12 +410,6 @@
 
     move-result-object v0
 
-    const/4 v1, 0x0
-
-    .line 104
-    invoke-virtual {v0, v1}, Lokhttp3/OkHttpClient$Builder;->cache(Lokhttp3/Cache;)Lokhttp3/OkHttpClient$Builder;
-
-    move-result-object v0
 
     .line 105
     sget-object v1, Lokhttp3/CookieJar;->NO_COOKIES:Lokhttp3/CookieJar;
