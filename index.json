@@ -151,5 +151,22 @@
         "baseUrl": "https://zerobyw.com"
       }
     ]
+  },
+  {
+    "name": "Tachiyomi: Kaobei Direct",
+    "pkg": "eu.kanade.tachiyomi.extension.zh.kaobeimanhuaapp",
+    "apk": "tachiyomi-zh.kaobeimanhuaapp-v1.6.22.apk",
+    "lang": "zh",
+    "code": 22,
+    "version": "1.6.22",
+    "nsfw": 1,
+    "sources": [
+      {
+        "id": "4944450137060909988",
+        "lang": "zh",
+        "name": "拷貝漫畫 (直連)",
+        "baseUrl": "https://www.copy3000.com"
+      }
+    ]
   }
 ]
