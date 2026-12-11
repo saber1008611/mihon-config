@@ -1,17 +1,17 @@
 [
   {
-    "name": "Tachiyomi: CopyManga",
+    "name": "Tachiyomi: CopyManga (热辣)",
     "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-    "apk": "tachiyomi-zh.copymanga-v1.6.136.apk",
+    "apk": "tachiyomi-zh.copymanga-v1.6.137.apk",
     "lang": "zh",
-    "code": 136,
-    "version": "1.6.136",
+    "code": 137,
+    "version": "1.6.137",
     "nsfw": 1,
     "sources": [
       {
         "id": "6696312508930833206",
         "lang": "zh",
-        "name": "拷贝漫画",
+        "name": "拷贝漫画（热辣）",
         "baseUrl": "https://www.mangacopy.com"
       }
     ]
@@ -153,12 +153,12 @@
     ]
   },
   {
-    "name": "Tachiyomi: Kaobei Direct",
+    "name": "Tachiyomi: Copy Manga (拷贝)",
     "pkg": "eu.kanade.tachiyomi.extension.zh.kaobeimanhuaapp",
-    "apk": "tachiyomi-zh.kaobeimanhuaapp-v1.6.24.apk",
+    "apk": "tachiyomi-zh.kaobeimanhuaapp-v1.6.25.apk",
     "lang": "zh",
-    "code": 24,
-    "version": "1.6.24",
+    "code": 25,
+    "version": "1.6.25",
     "nsfw": 1,
     "sources": [
       {

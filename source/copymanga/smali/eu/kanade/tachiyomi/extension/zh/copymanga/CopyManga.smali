@@ -162,7 +162,7 @@
 
     iput-wide v0, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;->id:J
 
-    const-string v0, "\u62f7\u8d1d\u6f2b\u753b"
+    const-string v0, "\u62f7\u8d1d\u6f2b\u753b\uff08\u70ed\u8fa3\uff09"
 
     .line 31
     iput-object v0, p0, Leu/kanade/tachiyomi/extension/zh/copymanga/CopyManga;->name:Ljava/lang/String;
