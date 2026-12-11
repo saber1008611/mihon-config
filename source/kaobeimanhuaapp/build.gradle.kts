@@ -6,11 +6,12 @@ plugins {
 
 keiyoushi {
     name = "Copy Manga (API)"
-    versionCode = 22
+    versionCode = 23
     contentWarning = ContentWarning.MIXED
     libVersion = "1.6"
 
     source {
+        id = 6696312508930833206L
         name = "拷貝漫畫 (直連)"
         lang = "zh"
         baseUrl {

@@ -155,14 +155,14 @@
   {
     "name": "Tachiyomi: Kaobei Direct",
     "pkg": "eu.kanade.tachiyomi.extension.zh.kaobeimanhuaapp",
-    "apk": "tachiyomi-zh.kaobeimanhuaapp-v1.6.22.apk",
+    "apk": "tachiyomi-zh.kaobeimanhuaapp-v1.6.23.apk",
     "lang": "zh",
-    "code": 22,
-    "version": "1.6.22",
+    "code": 23,
+    "version": "1.6.23",
     "nsfw": 1,
     "sources": [
       {
-        "id": "4944450137060909988",
+        "id": "6696312508930833206",
         "lang": "zh",
         "name": "拷貝漫畫 (直連)",
         "baseUrl": "https://www.copy3000.com"
