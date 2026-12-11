@@ -155,10 +155,10 @@
   {
     "name": "Tachiyomi: Copy Manga (拷贝)",
     "pkg": "eu.kanade.tachiyomi.extension.zh.kaobeimanhuaapp",
-    "apk": "tachiyomi-zh.kaobeimanhuaapp-v1.6.25.apk",
+    "apk": "tachiyomi-zh.kaobeimanhuaapp-v1.6.28.apk",
     "lang": "zh",
-    "code": 25,
-    "version": "1.6.25",
+    "code": 28,
+    "version": "1.6.28",
     "nsfw": 1,
     "sources": [
       {
