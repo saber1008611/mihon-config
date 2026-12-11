@@ -1,9 +1,8 @@
 {
-  "name": "Mihon Config",
-  "badgeLabel": "MC",
-  "signingKey": "ecd95fa26aef3c531826efe7066a1f6a141fbb2e60109c9512142959985188ea",
-  "contact": {
+  "meta": {
+    "name": "Mihon Config",
+    "shortName": "MC",
     "website": "https://github.com/saber1008611/mihon-config",
-    "discord": ""
+    "signingKeyFingerprint": "ecd95fa26aef3c531826efe7066a1f6a141fbb2e60109c9512142959985188ea"
   }
 }
