@@ -2,10 +2,10 @@
   {
     "name": "Tachiyomi: CopyManga (热辣)",
     "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-    "apk": "tachiyomi-zh.copymanga-v1.6.137.apk",
+    "apk": "tachiyomi-zh.copymanga-v1.6.139.apk",
     "lang": "zh",
-    "code": 137,
-    "version": "1.6.137",
+    "code": 139,
+    "version": "1.6.139",
     "nsfw": 1,
     "sources": [
       {
@@ -14,7 +14,9 @@
         "name": "拷贝漫画（热辣）",
         "baseUrl": "https://www.mangacopy.com"
       }
-    ]
+    ],
+    "size": 468287,
+    "sha256": "a8b657f6d572ff0b5277a5b166d189b62818ab8d42beeb4c13f31ffa1377651a"
   },
   {
     "name": "Tachiyomi: Jinman Tiantang",
