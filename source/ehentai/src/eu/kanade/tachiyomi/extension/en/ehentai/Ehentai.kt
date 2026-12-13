@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.extension.en.ehentai
 
 import android.content.SharedPreferences
+import android.os.SystemClock
+import android.util.Log
 import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.source.ConfigurableSource
@@ -19,6 +21,7 @@ import keiyoushi.utils.getPreferencesLazy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import okhttp3.CacheControl
 import okhttp3.Cookie
@@ -422,13 +425,22 @@ abstract class Ehentai :
     private val loginMutex = Mutex()
     private val login by lazy { EhentaiLogin(prefs) }
 
+    private var lastLoginAttempt = 0L
+
+    private fun credentialsChanged() = prefs.loginCredentials != prefs.username + "\u0000" + prefs.password
+
     /** Signs in with the configured account the first time (or after the password changes). */
     private suspend fun ensureLoggedIn() {
         if (prefs.username.isBlank() || prefs.password.isBlank()) return
-        if (prefs.loginCredentials == prefs.username + "\u0000" + prefs.password && prefs.hasLoginCookie) return
+        if (!credentialsChanged() && prefs.hasLoginCookie) return
+        // One attempt per ten minutes: a dead network must not turn every page load into a login.
+        if (SystemClock.elapsedRealtime() - lastLoginAttempt < LOGIN_COOLDOWN) return
         loginMutex.withLock {
-            if (prefs.loginCredentials == prefs.username + "\u0000" + prefs.password && prefs.hasLoginCookie) return@withLock
-            runCatching { login.signIn() }
+            if (!credentialsChanged() && prefs.hasLoginCookie) return@withLock
+            if (SystemClock.elapsedRealtime() - lastLoginAttempt < LOGIN_COOLDOWN) return@withLock
+            lastLoginAttempt = SystemClock.elapsedRealtime()
+            val ok = runCatching { withTimeoutOrNull(LOGIN_TIMEOUT) { login.signIn() } }.getOrNull() == true
+            Log.d("EhLogin", "ensureLoggedIn ok=$ok changed=${credentialsChanged()}")
         }
     }
 
@@ -614,6 +626,8 @@ abstract class Ehentai :
     }
 
     companion object {
+        private const val LOGIN_COOLDOWN = 10 * 60 * 1000L
+        private const val LOGIN_TIMEOUT = 45_000L
         private const val MAX_INCLUDED_TERMS = 5
         private const val MAX_EXCLUDED_TERMS = 10
         private const val MAX_IMAGE_CACHE_ENTRIES = 512

@@ -174,10 +174,10 @@
   {
     "name": "Tachiyomi: E-Hentai",
     "pkg": "eu.kanade.tachiyomi.extension.en.ehentai",
-    "apk": "tachiyomi-en.ehentai-v1.6.48.apk",
+    "apk": "tachiyomi-en.ehentai-v1.6.50.apk",
     "lang": "en",
-    "code": 48,
-    "version": "1.6.48",
+    "code": 50,
+    "version": "1.6.50",
     "nsfw": 1,
     "sources": [
       {
@@ -187,7 +187,7 @@
         "baseUrl": "https://e-hentai.org"
       }
     ],
-    "size": 69539,
-    "sha256": "e3e16aaec38967370c5f93346b0854a449f6d4f2e63990865eaaafefe9d1cbe9"
+    "size": 70167,
+    "sha256": "b3adeda42de43d135e2b560da6ed5fa95edab9a03615361cd041a0fa4557ae12"
   }
 ]

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.extension.en.ehentai
 
+import android.util.Log
 import okhttp3.Dns
 import java.net.InetAddress
 
@@ -20,10 +21,15 @@ internal object EhentaiDns : Dns {
     )
 
     override fun lookup(hostname: String): List<InetAddress> {
-        PINNED[hostname]?.let { addresses ->
-            val resolved = addresses.mapNotNull { ip -> runCatching { InetAddress.getByName(ip) }.getOrNull() }
-            if (resolved.isNotEmpty()) return resolved
-        }
-        return Dns.SYSTEM.lookup(hostname)
+        val pinned = PINNED[hostname]
+            ?.mapNotNull { ip -> runCatching { InetAddress.getByName(ip) }.getOrNull() }
+            .orEmpty()
+        // Keep the system answers behind the pinned ones: when the edge addresses are unreachable
+        // the plain resolver still gets a chance instead of failing the whole call.
+        val system = runCatching { Dns.SYSTEM.lookup(hostname) }.getOrDefault(emptyList())
+        val merged = (pinned + system).distinctBy { it.hostAddress }
+        Log.d("EhDns", "lookup $hostname -> ${merged.joinToString { it.hostAddress }}")
+        if (merged.isEmpty()) throw java.net.UnknownHostException(hostname)
+        return merged
     }
 }

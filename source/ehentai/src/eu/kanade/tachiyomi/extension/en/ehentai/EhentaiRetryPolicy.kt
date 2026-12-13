@@ -6,7 +6,8 @@ import java.net.UnknownHostException
 
 /** Retry rules shared by page requests and H@H image requests. */
 internal object EhentaiRetryPolicy {
-    private const val MAX_RETRY_DELAY_MS = 15_000L
+    private const val MAX_RETRY_DELAY_MS = 4_000L
+    const val MAX_PAGE_RETRIES = 2
     private val permanentBlockMarkers = listOf(
         "temporarily banned",
         "permanently banned",
