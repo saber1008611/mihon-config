@@ -170,5 +170,24 @@
         "baseUrl": "https://www.copy3000.com"
       }
     ]
+  },
+  {
+    "name": "Tachiyomi: E-Hentai",
+    "pkg": "eu.kanade.tachiyomi.extension.en.ehentai",
+    "apk": "tachiyomi-en.ehentai-v1.6.48.apk",
+    "lang": "en",
+    "code": 48,
+    "version": "1.6.48",
+    "nsfw": 1,
+    "sources": [
+      {
+        "id": "57122881048805941",
+        "lang": "en",
+        "name": "E-Hentai",
+        "baseUrl": "https://e-hentai.org"
+      }
+    ],
+    "size": 69539,
+    "sha256": "e3e16aaec38967370c5f93346b0854a449f6d4f2e63990865eaaafefe9d1cbe9"
   }
 ]
