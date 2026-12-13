@@ -20,17 +20,14 @@ object Constants {
     // ------------------------------------------------------------------
     const val PREF_DOMAIN = "domain"
     const val PREF_CUSTOM_DOMAIN = "custom_domain"
-
-    // Account sign-in (same flow as EhViewer: one form post, then the site hands out the cookies)
-    const val PREF_USERNAME = "username"
-    const val PREF_PASSWORD = "password"
-    const val PREF_LOGIN_CREDENTIALS = "login_credentials"
-
     const val PREF_MEMBER_ID = "ipb_member_id"
     const val PREF_PASS_HASH = "ipb_pass_hash"
     const val PREF_IGNEOUS = "igneous"
 
     /** Kept only to migrate installations that used the old combined field. */
+    const val PREF_GUEST_MODE = "guest_mode"
+    const val PREF_USERNAME = "username"
+    const val PREF_PASSWORD = "password"
     const val PREF_COOKIE = "cookie"
     const val PREF_USER_AGENT = "user_agent"
     const val PREF_IMAGE_QUALITY = "image_quality"
@@ -45,6 +42,9 @@ object Constants {
     const val PREF_ACCOUNT_TAG_SET = "account_tag_set"
     const val PREF_ACCOUNT_TAG_SYNC_AT = "account_tag_sync_at"
     const val PREF_PROXY_URL = "proxy_url"
+    const val PREF_CLOUDFLARE_PENDING = "cloudflare_pending"
+    const val PREF_WEB_LOGIN_AT = "web_login_at"
+    const val PREF_CLEARANCE_UA = "clearance_ua"
 
     // Domain preference values
     const val DOMAIN_EHENTAI = "e-hentai.org"

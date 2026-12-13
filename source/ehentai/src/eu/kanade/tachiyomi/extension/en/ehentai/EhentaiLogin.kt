@@ -1,105 +1,113 @@
 package eu.kanade.tachiyomi.extension.en.ehentai
 
-import android.util.Log
-import okhttp3.Cookie
-import okhttp3.CookieJar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import okhttp3.FormBody
-import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.concurrent.TimeUnit
 
 /**
- * Signs in the way EhViewer does: one plain form post to the forum's login handler, then a visit to
- * the gallery front page so the site hands out the `igneous` cookie that ExHentai needs.
+ * Turns a forum account into the two cookies the site actually authenticates with.
  *
- * The extension used to require people to copy three cookies out of a browser; this replaces that.
+ * The site has no JSON login API: signing in means POSTing the forum login form and harvesting
+ * `ipb_member_id` / `ipb_pass_hash` from `Set-Cookie`. ExHentai additionally needs `igneous`,
+ * which is issued by exhentai.org itself once the two cookies are present.
  */
-internal class EhentaiLogin(private val prefs: EhentaiPreferences) {
+internal class EhentaiLogin(
+    private val prefs: EhentaiPreferences,
+    private val client: OkHttpClient,
+) {
 
-    private val cookieJar = InMemoryCookieJar()
+    private val mutex = Mutex()
+    private var lastAttemptAt = 0L
 
-    private val client = OkHttpClient.Builder()
-        .dns(EhentaiDns)
-        .cookieJar(cookieJar)
-        .followRedirects(true)
-        .followSslRedirects(true)
-        .retryOnConnectionFailure(true)
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .writeTimeout(8, TimeUnit.SECONDS)
-        .callTimeout(40, TimeUnit.SECONDS)
-        .addInterceptor { chain ->
-            chain.proceed(
-                chain.request().newBuilder()
-                    .header("User-Agent", Constants.DEFAULT_USER_AGENT)
-                    .build(),
-            )
+    /** Logs in when credentials are configured and no usable cookie has been stored yet. */
+    suspend fun ensureLoggedIn() {
+        if (prefs.username.isBlank() || prefs.password.isBlank()) return
+        if (hasSessionCookie()) return
+        if (System.currentTimeMillis() - lastAttemptAt < RETRY_COOLDOWN_MS) return
+
+        mutex.withLock {
+            if (hasSessionCookie()) return
+            if (System.currentTimeMillis() - lastAttemptAt < RETRY_COOLDOWN_MS) return
+            lastAttemptAt = System.currentTimeMillis()
+            prefs.saveLoginCookies(signIn(prefs.username, prefs.password))
         }
-        .build()
-
-    suspend fun signIn(): Boolean {
-        val username = prefs.username
-        val password = prefs.password
-        if (username.isBlank() || password.isBlank()) return false
-        if (prefs.loginCredentials == username + "\u0000" + password && prefs.hasLoginCookie) return true
-
-        val formBody = FormBody.Builder()
-            .add("UserName", username)
-            .add("PassWord", password)
-            .add("CookieDate", "1")
-            .add("submit", "Log me in")
-            .build()
-
-        val loginRequest = Request.Builder()
-            .url("$FORUMS_URL/index.php?act=Login&CODE=01")
-            .post(formBody)
-            .header("Referer", "$FORUMS_URL/index.php?act=Login&CODE=00")
-            .header("Origin", FORUMS_URL)
-            .build()
-
-        val loginResponse = runCatching { client.newCall(loginRequest).execute() }
-            .onFailure { Log.w(TAG, "login request failed", it) }
-            .getOrNull() ?: return false
-        loginResponse.use { it.body.string() }
-
-        val memberId = cookieJar.value("ipb_member_id")
-        val passHash = cookieJar.value("ipb_pass_hash")
-        if (memberId.isNullOrBlank() || passHash.isNullOrBlank()) {
-            Log.w(TAG, "no session cookie came back; check account or captcha")
-            return false
-        }
-
-        // The gallery host is where `igneous` is minted, and ExHentai refuses everything without it.
-        val homeRequest = Request.Builder()
-            .url(Constants.DEFAULT_BASE_URL + "/")
-            .header("Referer", FORUMS_URL + "/")
-            .build()
-        runCatching { client.newCall(homeRequest).execute() }
-            .onFailure { Log.w(TAG, "home request failed", it) }
-            .getOrNull()
-            ?.use { it.body.string() }
-
-        val igneous = cookieJar.value("igneous")
-        prefs.saveLogin(memberId, passHash, igneous.orEmpty(), username + "\u0000" + password)
-        Log.d(TAG, "signed in: member=$memberId igneous=${!igneous.isNullOrBlank()}")
-        return true
     }
 
-    private class InMemoryCookieJar : CookieJar {
-        private val cookies = mutableMapOf<String, Cookie>()
+    /** `igneous` may still be missing (ExHentai unreachable); the two forum cookies are enough. */
+    private fun hasSessionCookie(): Boolean = prefs.loginCookies.map { it.first }.containsAll(listOf(NAME_MEMBER_ID, NAME_PASS_HASH))
 
-        override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
-            cookies.forEach { this.cookies[it.name] = it }
+    private suspend fun signIn(username: String, password: String): Map<String, String> = withContext(Dispatchers.IO) {
+        // Same field set EhViewer posts; anything extra makes the forum reject the request.
+        val body = FormBody.Builder()
+            .add("UserName", username)
+            .add("PassWord", password)
+            .add("submit", "Log me in")
+            .add("CookieDate", "1")
+            .add("temporary_https", "off")
+            .build()
+
+        val request = Request.Builder()
+            .url("$FORUM_URL?act=Login&CODE=01")
+            .post(body)
+            .header("User-Agent", Constants.DEFAULT_USER_AGENT)
+            .header("Referer", "$FORUM_URL?act=Login&CODE=00")
+            .header("Origin", FORUM_HOST_URL)
+            .build()
+
+        val cookies = LinkedHashMap<String, String>()
+        val page = client.newCall(request).execute().use { response ->
+            response.headers("Set-Cookie").forEach { line -> cookies.absorb(line) }
+            response.body.string()
         }
 
-        override fun loadForRequest(url: HttpUrl): List<Cookie> = cookies.values.toList()
+        if (!cookies.containsKey(NAME_MEMBER_ID) || !cookies.containsKey(NAME_PASS_HASH)) {
+            throw IllegalStateException(loginFailureReason(page))
+        }
 
-        fun value(name: String): String? = cookies[name]?.value
+        fetchIgneous(cookies)
+        cookies.filterKeys { it in SAVED_COOKIES }
+    }
+
+    private suspend fun fetchIgneous(cookies: MutableMap<String, String>) = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(Constants.EXHENTAI_BASE_URL)
+            .header("User-Agent", Constants.DEFAULT_USER_AGENT)
+            .header("Cookie", cookies.entries.joinToString("; ") { (name, value) -> "$name=$value" })
+            .build()
+
+        runCatching {
+            client.newCall(request).execute().use { response ->
+                response.headers("Set-Cookie").forEach { line -> cookies.absorb(line) }
+            }
+        }
+    }
+
+    private fun loginFailureReason(page: String): String = when {
+        page.contains("Username or password incorrect", ignoreCase = true) -> "用户名或密码错误"
+        page.contains("cloudflare", ignoreCase = true) -> "被 Cloudflare 拦截：登录失败"
+        page.contains("temporarily banned", ignoreCase = true) -> "该 IP 被站点临时封禁，稍后再试"
+        else -> "登录失败：站点没有返回登录 Cookie"
+    }
+
+    private fun MutableMap<String, String>.absorb(setCookieLine: String) {
+        val pair = setCookieLine.substringBefore(';').split('=', limit = 2)
+        if (pair.size != 2) return
+
+        val name = pair[0].trim()
+        val value = pair[1].trim()
+        if (name in SAVED_COOKIES && value.isNotEmpty()) this[name] = value
     }
 
     private companion object {
-        const val TAG = "EhLogin"
-        const val FORUMS_URL = "https://forums.e-hentai.org"
+        const val FORUM_URL = "https://forums.e-hentai.org/index.php"
+        const val FORUM_HOST_URL = "https://forums.e-hentai.org"
+        const val RETRY_COOLDOWN_MS = 5 * 60 * 1000L
+        const val NAME_MEMBER_ID = "ipb_member_id"
+        const val NAME_PASS_HASH = "ipb_pass_hash"
+        val SAVED_COOKIES = setOf(NAME_MEMBER_ID, NAME_PASS_HASH, "igneous")
     }
 }

@@ -13,57 +13,42 @@ import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_ACCOUNT_TAG_SET
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_ACCOUNT_TAG_SET_ENABLED
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_ACCOUNT_TAG_SYNC_AT
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_ACCOUNT_WATCHED_TAGS
+import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_CLEARANCE_UA
+import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_CLOUDFLARE_PENDING
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_COOKIE
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_FAVORITE_NAMES
-import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_IGNEOUS
+import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_GUEST_MODE
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_IMAGE_QUALITY
-import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_LOGIN_CREDENTIALS
-import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_MEMBER_ID
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_PASSWORD
-import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_PASS_HASH
-import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_PRE_RESOLVE_IMAGES
-import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_PROXY_URL
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_REQUEST_INTERVAL
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_USERNAME
-import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_USER_AGENT
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_WATCHED_EXCLUDE_TAGS
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_WATCHED_INCLUDE_TAGS
+import eu.kanade.tachiyomi.extension.en.ehentai.Constants.PREF_WEB_LOGIN_AT
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.QUALITY_ORIGINAL
 import eu.kanade.tachiyomi.extension.en.ehentai.Constants.QUALITY_STANDARD
 
 /**
- * Thin wrapper over the source-scoped [SharedPreferences].
- *
- * Values are read on every access (no caching) so that preference changes
- * take effect without restarting the app.
+ * Settings the source actually needs. Everything else is pinned to a fixed default so the screen
+ * stays at three entries.
  */
 class EhentaiPreferences(
     private val preferences: SharedPreferences,
 ) {
 
-    init {
-        migrateCombinedCookie()
-    }
-
-    /**
-     * Login cookie string in a form accepted by OkHttp.
-     *
-     * Users commonly paste the value together with a trailing full-width
-     * punctuation mark or a `Cookie:` prefix. OkHttp rejects non-ASCII header
-     * characters, so parse only the three login fields and discard malformed
-     * values before the network layer injects them into requests.
-     */
+    /** Login cookies parsed out of the single pasted `Cookie:` line. */
     val loginCookies: List<Pair<String, String>>
-        get() = listOf(
-            PREF_MEMBER_ID,
-            PREF_PASS_HASH,
-            PREF_IGNEOUS,
-        ).mapNotNull { name ->
-            cookieValue(name)?.let { name to it }
-        }
+        get() = parseCombinedCookie(preferences.getString(PREF_COOKIE, "").orEmpty()).toList()
 
     val cookie: String
         get() = loginCookies.joinToString("; ") { (name, value) -> "$name=$value" }
+
+    val hasLoginCookie: Boolean
+        get() = loginCookies.map { it.first }.containsAll(LOGIN_COOKIE_NAMES)
+
+    /** Guest mode skips the account login entirely: only public pages are requested. */
+    val guestMode: Boolean
+        get() = preferences.getBoolean(PREF_GUEST_MODE, true)
 
     val username: String
         get() = preferences.getString(PREF_USERNAME, "").orEmpty().trim()
@@ -71,41 +56,51 @@ class EhentaiPreferences(
     val password: String
         get() = preferences.getString(PREF_PASSWORD, "").orEmpty()
 
-    /** Which credentials produced the cookies on file, so a changed password signs in again. */
-    val loginCredentials: String
-        get() = preferences.getString(PREF_LOGIN_CREDENTIALS, "").orEmpty()
-
-    fun saveLogin(memberId: String, passHash: String, igneous: String, credentials: String) {
+    /** Stores cookies produced by the account/password login. */
+    fun saveLoginCookies(cookies: Map<String, String>) {
         preferences.edit()
-            .putString(PREF_MEMBER_ID, memberId)
-            .putString(PREF_PASS_HASH, passHash)
-            .putString(PREF_IGNEOUS, igneous)
-            .putString(PREF_LOGIN_CREDENTIALS, credentials)
+            .putString(PREF_COOKIE, cookies.entries.joinToString("; ") { (name, value) -> "$name=$value" })
             .apply()
     }
 
-    val hasLoginCookie: Boolean
-        get() = listOf(PREF_MEMBER_ID, PREF_PASS_HASH, PREF_IGNEOUS).all { cookieValue(it) != null }
+    fun clearLoginCookies() {
+        preferences.edit().putString(PREF_COOKIE, "").apply()
+    }
+
+    /** cf_clearance is bound to one IP + UA and is what keeps Cloudflare from challenging again. */
+    val hasClearance: Boolean
+        get() = loginCookies.any { (name, _) -> name == "cf_clearance" }
+
+    /** Set when the site answered with a Cloudflare challenge; cleared once the gate is passed. */
+    var cloudflarePending: Boolean
+        get() = preferences.getBoolean(PREF_CLOUDFLARE_PENDING, false)
+        set(value) = preferences.edit().putBoolean(PREF_CLOUDFLARE_PENDING, value).apply()
+
+    var webLoginAttemptedAt: Long
+        get() = preferences.getLong(PREF_WEB_LOGIN_AT, 0L)
+        set(value) = preferences.edit().putLong(PREF_WEB_LOGIN_AT, value).apply()
+
+    /** The UA that solved Cloudflare; cf_clearance is bound to it, so requests must reuse it. */
+    var clearanceUserAgent: String
+        get() = preferences.getString(PREF_CLEARANCE_UA, "").orEmpty().ifBlank { DEFAULT_USER_AGENT }
+        set(value) = preferences.edit().putString(PREF_CLEARANCE_UA, value).apply()
 
     val userAgent: String
-        get() = preferences.getString(PREF_USER_AGENT, DEFAULT_USER_AGENT)
-            ?.trim()
-            ?.ifBlank { DEFAULT_USER_AGENT }
-            ?: DEFAULT_USER_AGENT
+        get() = clearanceUserAgent
 
     /** Whether the user asked for original images (requires a valid login cookie). */
     val wantOriginal: Boolean
         get() = preferences.getString(PREF_IMAGE_QUALITY, QUALITY_STANDARD) == QUALITY_ORIGINAL
 
     val preResolveImages: Boolean
-        get() = preferences.getBoolean(PREF_PRE_RESOLVE_IMAGES, false)
+        get() = false
 
     /** Delay between page-type requests (list / gallery / viewer), 0 = disabled. */
     val requestIntervalMs: Long
-        get() = preferences.getString(PREF_REQUEST_INTERVAL, "0")?.toLongOrNull() ?: 0L
+        get() = preferences.getString(PREF_REQUEST_INTERVAL, "300")?.toLongOrNull() ?: 300L
 
     val proxyUrl: String
-        get() = preferences.getString(PREF_PROXY_URL, "").orEmpty().trim()
+        get() = ""
 
     /** Optional local terms used to narrow the account's server-generated watched feed. */
     val watchedIncludeTags: List<String>
@@ -126,9 +121,7 @@ class EhentaiPreferences(
         get() = preferences.getBoolean(PREF_ACCOUNT_TAG_SET_ENABLED, true)
 
     val accountTagSetNumber: Int
-        get() = runCatching {
-            preferences.getString(PREF_ACCOUNT_TAG_SET, null)
-        }.getOrNull()
+        get() = runCatching { preferences.getString(PREF_ACCOUNT_TAG_SET, null) }.getOrNull()
             ?.toIntOrNull()
             ?.takeIf { it > 0 }
             ?: runCatching { preferences.getInt(PREF_ACCOUNT_TAG_SET, 1) }.getOrDefault(1)
@@ -176,142 +169,58 @@ class EhentaiPreferences(
         host == DOMAIN_EXHENTAI || host.endsWith(".$DOMAIN_EXHENTAI")
 
     fun setupPreferenceScreen(screen: PreferenceScreen) {
+        SwitchPreferenceCompat(screen.context).apply {
+            key = PREF_GUEST_MODE
+            title = "游客模式（不登录）"
+            summary = "打开后只用公开页面，不提交账号密码；E-Hentai 热门/最近更新/搜索都能用。"
+            setDefaultValue(true)
+        }.also(screen::addPreference)
         val context = screen.context
 
         EditTextPreference(context).apply {
             key = PREF_USERNAME
-            title = "账号 (E-Hentai 用户名)"
-            summary = "填入账号和密码后自动登录并换取 Cookie，下面的三个字段会被自动填写。"
+            title = "账号"
+            summary = "论坛用户名。被 Cloudflare 拦下时登录会失败"
             dialogTitle = "账号"
             setDefaultValue("")
-            setOnPreferenceChangeListener { _, _ -> true }
+            setOnPreferenceChangeListener { _, _ ->
+                clearLoginCookies()
+                false
+            }
         }.let { screen.addPreference(it) }
 
         EditTextPreference(context).apply {
             key = PREF_PASSWORD
             title = "密码"
-            summary = "只用于登录换 Cookie，不改动账号本身；改密码后下次请求会自动重新登录。"
+            summary = "论坛密码，只保存在本机；改了账号或密码会清掉旧 Cookie"
+
             dialogTitle = "密码"
             setDefaultValue("")
-            setOnPreferenceChangeListener { _, _ -> true }
-        }.let { screen.addPreference(it) }
-
-        EditTextPreference(context).apply {
-            key = PREF_MEMBER_ID
-            title = "ipb_member_id"
-            summary = "可填写值本身，也可直接填写 ipb_member_id=...；三个值必须来自同一浏览器和网络出口。"
-            dialogTitle = "ipb_member_id"
-            setDefaultValue(legacyCookieValue(PREF_MEMBER_ID).orEmpty())
-        }.let { screen.addPreference(it) }
-
-        EditTextPreference(context).apply {
-            key = PREF_PASS_HASH
-            title = "ipb_pass_hash"
-            summary = "可填写值本身，也可直接填写 ipb_pass_hash=...；三个值必须来自同一浏览器和网络出口。"
-            dialogTitle = "ipb_pass_hash"
-            setDefaultValue(legacyCookieValue(PREF_PASS_HASH).orEmpty())
-        }.let { screen.addPreference(it) }
-
-        EditTextPreference(context).apply {
-            key = PREF_IGNEOUS
-            title = "igneous"
-            summary = "可填写值本身，也可直接填写 igneous=...；三个值必须来自同一浏览器和网络出口。"
-            dialogTitle = "igneous"
-            setDefaultValue(legacyCookieValue(PREF_IGNEOUS).orEmpty())
-        }.let { screen.addPreference(it) }
-
-        EditTextPreference(context).apply {
-            key = PREF_ACCOUNT_TAG_SET
-            title = "关注标签组编号 (Watched tag set)"
-            summary = "E-Hentai /mytags 的标签组编号，默认 1。修改后下次打开我的关注标签时立即重新同步。"
-            dialogTitle = "关注标签组编号"
-            setDefaultValue("1")
-            setOnPreferenceChangeListener { _, value ->
-                val number = (value as? String)?.trim()?.toIntOrNull()
-                if (number == null || number !in 1..999) {
-                    false
-                } else {
-                    preferences.edit()
-                        .putLong(PREF_ACCOUNT_TAG_SYNC_AT, 0L)
-                        .apply()
-                    true
-                }
+            setOnBindEditTextListener { it.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
+            setOnPreferenceChangeListener { _, _ ->
+                clearLoginCookies()
+                false
             }
-        }.let { screen.addPreference(it) }
-
-        EditTextPreference(context).apply {
-            key = PREF_WATCHED_INCLUDE_TAGS
-            title = "手动追加关注标签（兼容模式）"
-            summary = "登录后自动读取账号 /mytags；这里只用于没有登录 Cookie 时的兼容搜索。多个标签用逗号分隔。"
-            dialogTitle = "未登录关注标签"
-            setDefaultValue("")
-        }.let { screen.addPreference(it) }
-
-        EditTextPreference(context).apply {
-            key = PREF_WATCHED_EXCLUDE_TAGS
-            title = "手动追加排除标签（兼容模式）"
-            summary = "登录后隐藏标签由账号 /mytags 和网站 /watched 自动处理；这里只用于兼容模式。多个标签用逗号分隔。"
-            dialogTitle = "本地补充排除标签"
-            setDefaultValue("")
-        }.let { screen.addPreference(it) }
-
-        EditTextPreference(context).apply {
-            key = PREF_PROXY_URL
-            title = "代理地址 (Proxy URL)"
-            summary = "可选。留空则跟随应用代理；Suwayomi + Clash 可填写 http://127.0.0.1:7890。支持 http://、https://、socks:// 和 socks5://。修改后需重启 Suwayomi。"
-            dialogTitle = "代理地址"
-            setDefaultValue("")
-        }.let { screen.addPreference(it) }
-
-        EditTextPreference(context).apply {
-            key = PREF_USER_AGENT
-            title = "User-Agent"
-            summary = "默认使用浏览器 UA；若被 Cloudflare 拦截（403/503）可尝试更换"
-            dialogTitle = "User-Agent"
-            setDefaultValue(DEFAULT_USER_AGENT)
         }.let { screen.addPreference(it) }
 
         ListPreference(context).apply {
             key = PREF_IMAGE_QUALITY
-            title = "图片质量 (Image quality)"
-            summary = "原图需要有效登录 Cookie；获取失败时自动回退标准图"
+            title = "图片质量"
+            summary = "原图需要有效登录 Cookie；取不到时自动退回标准图"
             entries = arrayOf("标准图（默认）", "原图")
             entryValues = arrayOf(QUALITY_STANDARD, QUALITY_ORIGINAL)
             setDefaultValue(QUALITY_STANDARD)
         }.let { screen.addPreference(it) }
 
-        SwitchPreferenceCompat(context).apply {
-            key = PREF_PRE_RESOLVE_IMAGES
-            title = "预解析图片地址"
-            summary = "进入阅读前就解析全部图片地址；大画廊会明显变慢，默认关闭"
-            setDefaultValue(false)
-        }.let { screen.addPreference(it) }
-
         ListPreference(context).apply {
             key = PREF_REQUEST_INTERVAL
-            title = "请求间隔 (Request interval)"
-            summary = "页面类请求（列表/详情/查看页）之间的等待时间，用于避免 429；图片下载不受影响"
-            entries = arrayOf("无（默认）", "0.5 秒", "1 秒", "2 秒")
+            title = "请求间隔"
+            summary = "页面请求（列表 / 详情 / 看图页）之间的等待时间。抓太急会被 509 甚至临时封 IP，默认 1 秒。图片下载不受影响。"
+            entries = arrayOf("关闭", "0.5 秒", "1 秒（默认）", "2 秒")
             entryValues = arrayOf("0", "500", "1000", "2000")
-            setDefaultValue("0")
+            setDefaultValue("1000")
         }.let { screen.addPreference(it) }
     }
-
-    private fun migrateCombinedCookie() {
-        if (listOf(PREF_MEMBER_ID, PREF_PASS_HASH, PREF_IGNEOUS).any { preferences.contains(it) }) return
-        val values = parseCombinedCookie(preferences.getString(PREF_COOKIE, "").orEmpty())
-        if (values.isEmpty()) return
-        preferences.edit().apply {
-            values[PREF_MEMBER_ID]?.let { putString(PREF_MEMBER_ID, it) }
-            values[PREF_PASS_HASH]?.let { putString(PREF_PASS_HASH, it) }
-            values[PREF_IGNEOUS]?.let { putString(PREF_IGNEOUS, it) }
-            apply()
-        }
-    }
-
-    private fun legacyCookieValue(name: String): String? = parseCombinedCookie(preferences.getString(PREF_COOKIE, "").orEmpty())[name]
-
-    private fun cookieValue(name: String): String? = normalizeFieldCookieValue(name, preferences.getString(name, "").orEmpty())
 }
 
 private fun parseCombinedCookie(raw: String): Map<String, String> = raw
@@ -328,21 +237,11 @@ private fun parseCombinedCookie(raw: String): Map<String, String> = raw
     }
     .toMap()
 
-private val LOGIN_COOKIE_NAMES = setOf(PREF_MEMBER_ID, PREF_PASS_HASH, PREF_IGNEOUS)
+private val LOGIN_COOKIE_NAMES = setOf("ipb_member_id", "ipb_pass_hash", "igneous")
 
 private fun normalizeCookieValue(raw: String): String? {
     val value = raw.trim().trim('"', '\'').trimEnd { it.isWhitespace() || it in TRAILING_COOKIE_PUNCTUATION }
     return value.takeIf { it.isNotEmpty() && it.all { char -> char.code in 0x21..0x7E } }
-}
-
-private fun normalizeFieldCookieValue(name: String, raw: String): String? {
-    val text = raw.removePrefix("Cookie:").trim()
-    val namedValue = text.split(';')
-        .map { it.trim() }
-        .firstOrNull { it.startsWith("$name=", ignoreCase = true) }
-        ?.substringAfter('=')
-    val value = namedValue ?: text
-    return normalizeCookieValue(value.takeUnless { it.contains('=') } ?: value.substringAfter('='))
 }
 
 private fun parseTagList(raw: String): List<String> = raw

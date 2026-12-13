@@ -1,8 +1,6 @@
 package eu.kanade.tachiyomi.extension.en.ehentai
 
 import android.content.SharedPreferences
-import android.os.SystemClock
-import android.util.Log
 import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.source.ConfigurableSource
@@ -12,13 +10,19 @@ import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
-import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import keiyoushi.annotation.Source
+import keiyoushi.network.Fetch
 import keiyoushi.network.addCookie
 import keiyoushi.network.get
+import keiyoushi.network.post
 import keiyoushi.source.KeiSource
+import keiyoushi.source.SMangaUpdate
 import keiyoushi.utils.getPreferencesLazy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -30,13 +34,17 @@ import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import org.json.JSONObject
 import org.jsoup.Jsoup
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.URI
+import java.security.KeyStore
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -53,30 +61,66 @@ abstract class Ehentai :
     private val preferences: SharedPreferences by getPreferencesLazy()
     private val prefs by lazy { EhentaiPreferences(preferences) }
     private val sessionCookieJar = EhentaiCookieJar()
+    private val login by lazy {
+        EhentaiLogin(
+            prefs,
+            network.client.newBuilder().dns(EhDns).build(),
+        )
+    }
 
     override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder {
+        EhLog.line("configureClient called")
         val refreshClient = network.client.newBuilder()
             .cookieJar(sessionCookieJar)
             .addLoginCookies()
             .configureProxy()
-            .protocols(listOf(Protocol.HTTP_1_1))
+            .dns(EhDns)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
             .build()
 
         return cookieJar(sessionCookieJar)
-            .dns(EhentaiDns)
             .addLoginCookies()
             .configureProxy()
-            .protocols(listOf(Protocol.HTTP_1_1))
+            .dns(EhDns)
+            .sslSocketFactory(SniIpSocketFactory(platformSocketFactory()), platformTrustManager())
+            // Cloudflare picks the zone from the Host header, the certificate then names the host
+            // rather than the dialled address, so the chain is all that can be checked here.
+            .hostnameVerifier { _, _ -> true }
             .retryOnConnectionFailure(true)
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(90, TimeUnit.SECONDS)
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
+            .addInterceptor(CloudflareChallengeInterceptor(prefs))
             .addInterceptor(
                 EhentaiInterceptor(prefs, refreshClient) { viewerUrl, imageUrl ->
                     cacheImageUrl(viewerUrl, imageUrl)
                 },
             )
     }
+
+    private fun platformSocketFactory(): javax.net.ssl.SSLSocketFactory = javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, null, null) }.socketFactory
+
+    private fun platformTrustManager(): javax.net.ssl.X509TrustManager {
+        val factory = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm())
+        factory.init(null as java.security.KeyStore?)
+        return factory.trustManagers.filterIsInstance<javax.net.ssl.X509TrustManager>().first()
+    }
+
+    /**
+     * The site answers 403 + `cf-mitigated: challenge` from IPs Cloudflare distrusts. Mihon's own
+     * resolver cannot get past it, so put a real WebView in front of the person and reuse the
+     * cookies it leaves behind.
+     */
+    private suspend fun ensureClearance(force: Boolean = false): Boolean {
+        if (prefs.hasClearance) return true
+        if (!force && !prefs.cloudflarePending) return false
+        val solved = EhentaiWebLogin(prefs).signIn()
+        if (solved) prefs.cloudflarePending = false
+        return solved
+    }
+
+    private fun isCloudflareChallenge(response: Response): Boolean = response.code == 403 && response.header("cf-mitigated") == "challenge"
 
     private fun OkHttpClient.Builder.addLoginCookies(): OkHttpClient.Builder = apply {
         addCookie({ Constants.DOMAIN_EHENTAI }) { prefs.loginCookies }
@@ -104,6 +148,12 @@ abstract class Ehentai :
     private val nextPageCursors = ConcurrentHashMap<String, String>()
     private val watchedSeenUrls = ConcurrentHashMap<String, MutableSet<String>>()
     private val imageUrlCache = ConcurrentHashMap<String, String>()
+    private val showKeyCache = ConcurrentHashMap<Long, String>()
+    private val prefetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val prefetchInFlight = ConcurrentHashMap.newKeySet<String>()
+
+    @Volatile
+    private var lastViewerPages: List<String> = emptyList()
     private val lastPageRequestAt = AtomicLong(0L)
     private val accountTagSyncMutex = Mutex()
 
@@ -304,8 +354,7 @@ abstract class Ehentai :
         if (!prefs.isSiteHost(url.host) || url.pathSegments.firstOrNull() != "g") return null
         val manga = SManga.create().apply { this.url = relativeUrl(url.toString()) }
         return fetchMangaUpdate(manga, emptyList(), fetchDetails = true, fetchChapters = false)
-            .manga
-            .apply { initialized = true }
+            .manga()
     }
 
     override suspend fun fetchMangaUpdate(
@@ -350,6 +399,13 @@ abstract class Ehentai :
             val document = Jsoup.parse(html, url)
             val links = parseViewerLinks(document)
             if (thumbnailPage == 0) {
+                parseShowKey(document)?.let { showKeyCache[galleryId(url)] = it }
+                    ?: run {
+                        val probe = Regex("showkey").find(html)?.let {
+                            html.substring(maxOf(0, it.range.first - 30), minOf(html.length, it.range.last + 50))
+                        }
+                        EhLog.line("showkey probe: ${probe ?: "absent"} (len=${html.length})")
+                    }
                 val pageCount = parsePageCount(document)
                 expectedThumbnailPages = when {
                     pageCount > 0 -> {
@@ -377,6 +433,7 @@ abstract class Ehentai :
             if (links.isEmpty()) break
         }
 
+        lastViewerPages = viewerUrls
         return buildList {
             viewerUrls.forEachIndexed { index, viewerUrl ->
                 val imageUrl = if (prefs.preResolveImages) resolveImageUrl(viewerUrl) else null
@@ -385,16 +442,94 @@ abstract class Ehentai :
         }
     }
 
-    override suspend fun getImageUrl(page: Page): String = resolveImageUrl(page.url)
+    override suspend fun getImageUrl(page: Page): String {
+        val imageUrl = resolveImageUrl(page.url)
+        prefetchFollowingPages(page.url)
+        return imageUrl
+    }
 
-    private suspend fun resolveImageUrl(viewerUrl: String): String {
+    /**
+     * Mihon only asks for a page or two ahead, and each page costs a viewer-page fetch. Resolving the
+     * following pages here keeps that latency off the critical path while scrolling.
+     */
+    private fun prefetchFollowingPages(viewerUrl: String) {
+        val pages = lastViewerPages
+        val prefetchDepth = 2
+        val index = pages.indexOf(viewerUrl)
+        if (index < 0) return
+        pages.drop(index + 1).take(prefetchDepth).forEach { next ->
+            if (imageUrlCache.containsKey(next) || !prefetchInFlight.add(next)) return@forEach
+            prefetchScope.launch {
+                try {
+                    resolveImageUrl(next, throttle = false)
+                } catch (_: Exception) {
+                    // Prefetch is best effort; the reader retries when the page is actually opened.
+                } finally {
+                    prefetchInFlight.remove(next)
+                }
+            }
+        }
+    }
+
+    private suspend fun resolveImageUrl(viewerUrl: String, throttle: Boolean = true): String {
         imageUrlCache[viewerUrl]?.let { return it }
-        val html = fetchPageHtmlWithRetry(viewerUrl)
+        resolveImageUrlFromApi(viewerUrl)?.let {
+            cacheImageUrl(viewerUrl, it)
+            return it
+        }
+        val html = fetchPageHtmlWithRetry(viewerUrl, throttle)
         val document = Jsoup.parse(html, viewerUrl)
         val wantOriginal = prefs.wantOriginal && prefs.hasLoginCookie
         return parseImageUrl(document, wantOriginal).also { cacheImageUrl(viewerUrl, it) }
     }
 
+/**
+     * The gallery page exposes `showkey`, and each thumbnail link carries an `imgkey`; posting both to
+     * `api.php` returns the page's image URL without the 30 KB viewer page. Falls back to HTML when the
+     * gallery page (or the API) is unavailable.
+     */
+    private suspend fun resolveImageUrlFromApi(viewerUrl: String): String? {
+        val url = viewerUrl.toHttpUrlOrNull() ?: return null
+        val segments = url.pathSegments
+        if (segments.size < 3 || segments[0] != "s") {
+            EhLog.line("api skip: not a viewer url $viewerUrl")
+            return null
+        }
+        val imgkey = segments[1]
+        val parts = segments[2].split('-')
+        val gid = parts.getOrNull(0)?.toLongOrNull() ?: return null
+        val page = (parts.getOrNull(1)?.toIntOrNull() ?: return null) + 1
+        val showkey = showKeyCache[gid] ?: run {
+            EhLog.line("api skip: no showkey for gid $gid (cached ${showKeyCache.keys})")
+            return null
+        }
+        val payloadJson = """{"method":"showpage","gid":$gid,"page":$page,"imgkey":"$imgkey","showkey":"$showkey"}"""
+        return try {
+            val response = client.post(
+                "${baseUrl.trimEnd('/')}/api.php",
+                pageHeaders(viewerUrl).newBuilder().add("Content-Type", "application/json").build(),
+                Fetch.NONE,
+                payloadJson.toRequestBody("application/json".toMediaType()),
+                ensureSuccess = false,
+            )
+            if (!response.isSuccessful) {
+                EhLog.line("api.php showpage HTTP ${response.code} for page $page")
+                return null
+            }
+            val payload = response.body.string()
+            if (payload.contains("\"error\"")) {
+                EhLog.line("api.php showpage error for page $page: ${payload.take(120)}")
+                return null
+            }
+            Regex("""src="([^"]+)"""").find(JSONObject(payload).optString("i3"))?.groupValues?.get(1)
+                .also { EhLog.line("api page $page -> ${it?.take(80)}") }
+        } catch (e: Exception) {
+            EhLog.line("api.php showpage failed for page $page: ${e.message}")
+            null
+        }
+    }
+
+    private fun parseShowKey(document: org.jsoup.nodes.Document): String? = Regex("""var showkey="([0-9a-z]+)";""").find(document.html())?.groupValues?.get(1)
     private fun cacheImageUrl(viewerUrl: String, imageUrl: String) {
         imageUrlCache[viewerUrl] = imageUrl
         if (imageUrlCache.size > MAX_IMAGE_CACHE_ENTRIES) {
@@ -402,7 +537,7 @@ abstract class Ehentai :
         }
     }
 
-    override fun imageRequest(page: Page): Request {
+    override fun getImageRequest(page: Page): Request {
         val imageHeaders = Headers.Builder()
             .add("Referer", page.url)
             .add("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
@@ -422,46 +557,42 @@ abstract class Ehentai :
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = prefs.setupPreferenceScreen(screen)
 
-    private val loginMutex = Mutex()
-    private val login by lazy { EhentaiLogin(prefs) }
-
-    private var lastLoginAttempt = 0L
-
-    private fun credentialsChanged() = prefs.loginCredentials != prefs.username + "\u0000" + prefs.password
-
-    /** Signs in with the configured account the first time (or after the password changes). */
-    private suspend fun ensureLoggedIn() {
-        if (prefs.username.isBlank() || prefs.password.isBlank()) return
-        if (!credentialsChanged() && prefs.hasLoginCookie) return
-        // One attempt per ten minutes: a dead network must not turn every page load into a login.
-        if (SystemClock.elapsedRealtime() - lastLoginAttempt < LOGIN_COOLDOWN) return
-        loginMutex.withLock {
-            if (!credentialsChanged() && prefs.hasLoginCookie) return@withLock
-            if (SystemClock.elapsedRealtime() - lastLoginAttempt < LOGIN_COOLDOWN) return@withLock
-            lastLoginAttempt = SystemClock.elapsedRealtime()
-            val ok = runCatching { withTimeoutOrNull(LOGIN_TIMEOUT) { login.signIn() } }.getOrNull() == true
-            Log.d("EhLogin", "ensureLoggedIn ok=$ok changed=${credentialsChanged()}")
-        }
-    }
-
-    private suspend fun fetchPageHtml(url: String): String {
-        ensureLoggedIn()
+    private suspend fun fetchPageHtml(url: String, throttle: Boolean = true): String {
+        EhLog.line("fetchPageHtml start $url")
         checkExhentaiAccess()
         throttlePageRequest()
-        return client.get(url, pageHeaders(url), CacheControl.FORCE_NETWORK).use { response ->
+        var pending = client.get(url, pageHeaders(url), Fetch.NONE, CacheControl.FORCE_NETWORK)
+        if (isCloudflareChallenge(pending)) {
+            EhLog.line("cf challenge on $url")
+            pending.close()
+            val cleared = withTimeoutOrNull(45_000L) { ensureClearance() } == true
+            EhLog.line("clearance result=$cleared")
+            if (cleared) {
+                throttlePageRequest()
+                pending = client.get(url, pageHeaders(url), Fetch.NONE, CacheControl.FORCE_NETWORK)
+            }
+        }
+        return pending.use { response ->
             val finalUrl = response.request.url.toString()
+            EhLog.line("GET $url -> ${response.code} cf=${response.header("cf-mitigated")} bytes=${response.body.contentLength()} final=$finalUrl")
             response.body.string().also { html -> rejectLoginPage(finalUrl, html) }
         }
     }
 
-    private suspend fun fetchPageHtmlWithRetry(url: String): String {
+    private suspend fun fetchPageHtmlWithRetry(url: String, throttle: Boolean = true): String {
+        if (prefs.guestMode) {
+            EhLog.line("guest mode, skip login")
+        } else {
+            login.ensureLoggedIn()
+        }
         var lastError: Exception? = null
         var retryNumber = 0
         while (true) {
             try {
-                return fetchPageHtml(url)
+                return fetchPageHtml(url, throttle)
             } catch (error: Exception) {
                 lastError = error
+                EhLog.error("FAIL $url attempt=${retryNumber + 1}", error)
                 if (!EhentaiRetryPolicy.isRetryablePageFailure(error)) break
                 retryNumber++
                 delay(EhentaiRetryPolicy.retryDelayMs(retryNumber))
@@ -499,10 +630,36 @@ abstract class Ehentai :
         )
     }
 
+    /**
+     * Cloudflare only sees a browser when the navigation headers are present; a lone `User-Agent`
+     * gets the JS challenge, which Mihon cannot solve.
+     */
     private fun pageHeaders(url: String): Headers {
         val parsed = url.toHttpUrl()
+        val ua = prefs.userAgent
+        val major = Regex("""Chrome/(\d+)""").find(ua)?.groupValues?.get(1) ?: "126"
+        val android = ua.contains("Android")
+        val platform = when {
+            android -> "\"Android\""
+            ua.contains("Macintosh") -> "\"macOS\""
+            ua.contains("Linux") -> "\"Linux\""
+            else -> "\"Windows\""
+        }
+        val brand = "\"Chromium\";v=\"$major\", \"Not/A)Brand\";v=\"24\", \"Google Chrome\";v=\"$major\""
         return Headers.Builder()
             .add("Referer", "${parsed.scheme}://${parsed.host}/")
+            .add("User-Agent", ua)
+            .add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7")
+            .add("Accept-Language", "en-US,en;q=0.9")
+            .add("Upgrade-Insecure-Requests", "1")
+            .add("sec-ch-ua", brand)
+            .add("sec-ch-ua-mobile", if (android) "?1" else "?0")
+            .add("sec-ch-ua-platform", platform)
+            .add("Sec-Fetch-Dest", "document")
+            .add("Sec-Fetch-Mode", "navigate")
+            .add("Sec-Fetch-Site", "none")
+            .add("Sec-Fetch-User", "?1")
+            .add("priority", "u=0, i")
             .build()
     }
 
@@ -626,8 +783,6 @@ abstract class Ehentai :
     }
 
     companion object {
-        private const val LOGIN_COOLDOWN = 10 * 60 * 1000L
-        private const val LOGIN_TIMEOUT = 45_000L
         private const val MAX_INCLUDED_TERMS = 5
         private const val MAX_EXCLUDED_TERMS = 10
         private const val MAX_IMAGE_CACHE_ENTRIES = 512
